@@ -75,15 +75,21 @@ src/
     layout/AppLayout.tsx  # sidebar + topnav (label Indonesia) + dark-mode toggle
   pages/
     DashboardPage.tsx     # dashboard (kartu ringkasan + tautan cepat)
-    PlaceholderPage.tsx   # template "Segera hadir" untuk halaman lain
-    other-pages.tsx       # /simulator /perbandingan /risiko /tujuan /wawasan
-                          #   /simulasi /metodologi /sumber-data /pengaturan
+    SimulatorPage.tsx     # simulator investasi (tab Investasi/Properti/FIRE/Deposito & Obligasi, Monte Carlo)
+    PerbandinganPage.tsx  # perbandingan 2–3 aset berdampingan
+    RisikoPage.tsx        # kuesioner profil risiko (8 pertanyaan)
+    TujuanPage.tsx        # goal planner
+    WawasanPage.tsx       # Smart Insight Engine + status Gemini/Ollama
+    SimulasiPage.tsx      # simulasi tersimpan (daftar/muat/hapus/ekspor/impor)
+    MetodologiPage.tsx    # metodologi & rumus
+    SumberDataPage.tsx    # sumber data, tabel aset, impor CSV → backtest
+    PengaturanPage.tsx    # preferensi, info penyimpanan, peringatan kehilangan data browser
   lib/
     utils.ts              # cn() — clsx + tailwind-merge
-    finance/              # PLACEHOLDER → engine agent (lihat README di dalamnya)
-    data/                 # PLACEHOLDER → data agent (basis data asumsi lokal)
-    insights/             # PLACEHOLDER → insights agent (Smart Insight Engine)
-    storage/              # PLACEHOLDER → storage agent (Dexie DB)
+    finance/              # mesin finansial (20 fungsi deterministik, Decimal.js)
+    data/                 # basis data asumsi lokal (13 aset, 7 kategori)
+    insights/             # Smart Insight Engine (12 aturan deterministik)
+    storage/              # Dexie DB (IndexedDB)
     ai/                   # STUB, nonaktif → AI agent (Gemini/Ollama opsional)
     __tests__/smoke.test.ts
 tests/e2e/smoke.spec.ts   # smoke E2E Playwright
@@ -99,14 +105,13 @@ tests/e2e/smoke.spec.ts   # smoke E2E Playwright
 | `/risiko` | Profil Risiko |
 | `/tujuan` | Tujuan Keuangan |
 | `/wawasan` | Wawasan Cerdas |
-| `/simulasi` | Simulasi Monte Carlo |
+| `/simulasi` | Simulasi Tersimpan |
 | `/metodologi` | Metodologi |
 | `/sumber-data` | Sumber Data |
 | `/pengaturan` | Pengaturan |
 
-Semua halaman selain Dashboard saat ini placeholder "Segera hadir" — konten
-diisi agen berikutnya.
+Semua 10 halaman sudah terimplementasi (Monte Carlo ada sebagai bagian dari Simulator).
 
 ## Status
 
-Fase 2 scaffold — selesai & terverifikasi 2026-12-08 (lihat `PROGRESS.md`).
+MVP selesai & terverifikasi 2026-12-08 (lihat `PROGRESS.md` dan `VALIDATION.md`).

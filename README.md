@@ -6,6 +6,11 @@ Platform simulasi investasi & kecerdasan finansial **Indonesia-first** —
 > Simulasi & edukasi investasi, bukan saran keuangan. Semua perhitungan
 > berjalan di perangkat pengguna; data tidak pernah dikirim ke server mana pun.
 
+## Screenshots
+
+![Dashboard](screenshot-dashboard.png)
+![Simulator Investasi](screenshot-simulator.png)
+
 ## Prinsip Zero-Cost First
 
 - **Tanpa backend Python, tanpa VPS, tanpa database berbayar, tanpa server

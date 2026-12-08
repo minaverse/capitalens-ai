@@ -1,0 +1,17 @@
+# DATASET DEMO — data ilustrasi, bukan data historis resmi (CAPITALENS AI, 2026-12-08)
+# Deret harga bulanan SINTETIS (buatan tangan, seed tetap) untuk mencoba fitur
+# impor CSV & grafik. JANGAN dipakai untuk backtest yang diklaim historis.
+# Kolom: date (YYYY-MM-DD), close (harga penutupan ilustratif, IDR).
+date,close
+2025-01-31,7200
+2025-02-28,7350
+2025-03-31,7100
+2025-04-30,7480
+2025-05-31,7620
+2025-06-30,7450
+2025-07-31,7810
+2025-08-31,7950
+2025-09-30,7780
+2025-10-31,8120
+2025-11-30,8300
+2025-12-31,8150

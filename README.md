@@ -24,11 +24,11 @@ Platform simulasi investasi & kecerdasan finansial **Indonesia-first** —
 
 ### Data & Grafik
 
-![Apache ECharts](https://img.shields.io/badge/Apache_ECharts-AA344D?style=for-the-badge&logo=apacheecharts&logoColor=white) ![Decimal.js](https://img.shields.io/badge/Decimal.js-2196F3?style=for-the-badge) ![Dexie.js](https://img.shields.io/badge/Dexie.js-FF8C00?style=for-the-badge) ![Papa Parse](https://img.shields.io/badge/Papa_Parse-1D7A3D?style=for-the-badge) ![jsPDF](https://img.shields.io/badge/jsPDF-E03131?style=for-the-badge) ![simple-statistics](https://img.shields.io/badge/simple--statistics-333333?style=for-the-badge)
+![Apache ECharts](https://img.shields.io/badge/Apache_ECharts-AA344D?style=for-the-badge&logo=apacheecharts&logoColor=white) ![Decimal.js](https://img.shields.io/badge/Decimal.js-2196F3?style=for-the-badge) ![Dexie.js](https://img.shields.io/badge/Dexie.js-FF8C00?style=for-the-badge&cacheSeconds=3600) ![Papa Parse](https://img.shields.io/badge/Papa_Parse-1D7A3D?style=for-the-badge) ![jsPDF](https://img.shields.io/badge/jsPDF-E03131?style=for-the-badge) ![simple-statistics](https://img.shields.io/badge/simple--statistics-333333?style=for-the-badge)
 
 ### Testing & PWA
 
-![Vitest](https://img.shields.io/badge/Vitest-FCC72B?style=for-the-badge&logo=vitest&logoColor=black) ![Playwright](https://img.shields.io/badge/Playwright-2EAD33?style=for-the-badge&logo=playwright&logoColor=white) ![PWA](https://img.shields.io/badge/PWA-5A0FC8?style=for-the-badge&logo=pwa&logoColor=white)
+![Vitest](https://img.shields.io/badge/Vitest-FCC72B?style=for-the-badge&logo=vitest&logoColor=black&cacheSeconds=3600) ![Playwright](https://img.shields.io/badge/Playwright-2EAD33?style=for-the-badge&logo=playwright&logoColor=white) ![PWA](https://img.shields.io/badge/PWA-5A0FC8?style=for-the-badge&logo=pwa&logoColor=white)
 
 ### Tooling & Hosting
 

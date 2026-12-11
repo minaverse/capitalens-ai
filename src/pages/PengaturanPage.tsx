@@ -118,9 +118,6 @@ export function PengaturanPage() {
       <Card>
         <CardHeader>
           <CardTitle>Data kamu</CardTitle>
-          <CardDescription>
-            Semua data hanya tersimpan di perangkat ini. Tidak ada akun.
-          </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           {counts ? (

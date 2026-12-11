@@ -81,28 +81,20 @@ export function DashboardPage() {
         description="Simulasi investasi sederhana untuk Indonesia."
       />
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-4 sm:grid-cols-3">
         <StatCard
           label="Simulasi tersimpan"
           value={simCount === null ? '…' : String(simCount)}
-          hint="Di perangkat ini"
         />
         <StatCard
           label="Tujuan keuangan"
           value={goalCount === null ? '…' : String(goalCount)}
-          
         />
         <StatCard
           label="Contoh: SBN 10 thn"
           value={formatIDR(sampleLast.nominal)}
           hint={`Dari total setor ${formatIDR(sampleLast.invested)}`}
           tone="dark"
-        />
-        <StatCard
-          label="Privasi"
-          value="Lokal"
-          hint="Data tidak keluar dari perangkatmu"
-          tone="beige"
         />
       </div>
 

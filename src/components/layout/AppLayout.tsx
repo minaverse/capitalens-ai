@@ -159,7 +159,7 @@ export function AppLayout() {
         )}
       >
         <Brand expanded={expanded} />
-        <div className="flex-1 overflow-y-auto overflow-x-hidden">
+        <div className="scrollbar-hidden flex-1 overflow-y-auto overflow-x-hidden">
           <NavList expanded={expanded} />
         </div>
         <div className="space-y-2 px-3 pb-4 pt-2">
@@ -223,7 +223,7 @@ export function AppLayout() {
                 <X className="h-4 w-4" aria-hidden />
               </button>
             </div>
-            <div className="overflow-y-auto pb-3">
+            <div className="scrollbar-hidden overflow-y-auto pb-3">
               <NavList expanded onNavigate={() => setSidebarOpen(false)} />
             </div>
           </aside>

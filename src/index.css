@@ -35,6 +35,10 @@
   --warning: 32 88% 38%;
   --info: 210 32% 42%;
 
+  /* Scrollbar: taupe hangat menyatu dengan krem */
+  --scrollbar-thumb: 37 22% 72%;
+  --scrollbar-thumb-hover: 37 20% 59%;
+
   /* Token dekoratif gaya referensi */
   --sun: 47 100% 62%; /* kuning lembut #ffd23f */
   --coral: 12 84% 63%; /* coral #f4704f */
@@ -72,6 +76,10 @@
   --success: 152 50% 48%;
   --warning: 38 92% 55%;
   --info: 210 40% 65%;
+
+  /* Scrollbar: abu hangat menyatu dengan charcoal */
+  --scrollbar-thumb: 36 12% 30%;
+  --scrollbar-thumb-hover: 36 14% 41%;
 
   --sun: 47 100% 62%;
   --coral: 12 84% 66%;
@@ -154,5 +162,48 @@
   }
   ::selection {
     background: hsl(var(--sun) / 0.55);
+  }
+
+  /*
+   * Scrollbar tipis membulat mengikuti palet hangat (permintaan Karina
+   * 2026-12-11: scrollbar bawaan browser terlihat jelek di sidebar gelap).
+   * Track transparan; thumb diberi border transparan agar tampak ramping
+   * dan melayang di atas latar, bukan menempel di tepi panel.
+   */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: hsl(var(--scrollbar-thumb)) transparent;
+  }
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background-color: hsl(var(--scrollbar-thumb));
+    border: 2px solid transparent;
+    border-radius: 999px;
+    background-clip: padding-box;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background-color: hsl(var(--scrollbar-thumb-hover));
+  }
+  ::-webkit-scrollbar-corner {
+    background: transparent;
+  }
+}
+
+@layer utilities {
+  /* Sidebar: scrollbar disembunyikan agar panel membulat tetap bersih;
+     menu tetap bisa di-scroll dengan roda mouse / sentuh / keyboard. */
+  .scrollbar-hidden {
+    scrollbar-width: none;
+  }
+  .scrollbar-hidden::-webkit-scrollbar {
+    display: none;
+    width: 0;
+    height: 0;
   }
 }

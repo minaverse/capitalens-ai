@@ -1,5 +1,6 @@
 import { BrowserRouter, Route, Routes } from 'react-router-dom'
 import { AppLayout } from './components/layout/AppLayout'
+import { ErrorBoundary } from './components/ErrorBoundary'
 import { DashboardPage } from './pages/DashboardPage'
 import { MetodologiPage } from './pages/MetodologiPage'
 import { PengaturanPage } from './pages/PengaturanPage'
@@ -13,8 +14,9 @@ import { WawasanPage } from './pages/WawasanPage'
 
 export default function App() {
   return (
-    <BrowserRouter>
-      <Routes>
+    <ErrorBoundary>
+      <BrowserRouter>
+        <Routes>
         <Route element={<AppLayout />}>
           <Route path="/" element={<DashboardPage />} />
           <Route path="/simulator" element={<SimulatorPage />} />
@@ -29,6 +31,7 @@ export default function App() {
           <Route path="*" element={<DashboardPage />} />
         </Route>
       </Routes>
-    </BrowserRouter>
+      </BrowserRouter>
+    </ErrorBoundary>
   )
 }

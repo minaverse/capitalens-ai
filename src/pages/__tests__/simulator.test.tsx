@@ -17,19 +17,19 @@ describe('ProjectionChart', () => {
 })
 
 describe('SimulatorPage', () => {
-  it('renders the investment inputs and the Monte Carlo section', () => {
+  it('renders the investment inputs and the many-scenarios section', () => {
     const html = renderToStaticMarkup(<SimulatorPage />)
-    expect(html).toContain('Simulator Investasi')
+    expect(html).toContain('Simulator')
     expect(html).toContain('Modal awal (Rp)')
     expect(html).toContain('Setoran bulanan (Rp)')
-    expect(html).toContain('Tenor (tahun)')
-    expect(html).toContain('Simulasi Monte Carlo')
-    expect(html).toContain('Jalankan Monte Carlo')
+    expect(html).toContain('Lama investasi (tahun)')
+    expect(html).toContain('Simulasi banyak skenario')
+    expect(html).toContain('Jalankan simulasi')
     expect(html).toContain('Simpan simulasi')
     expect(html).toContain('Properti')
     expect(html).toContain('Deposito &amp; Obligasi')
-    // Hasil default (SBN basis, 10 thn) ikut ter-render.
-    expect(html).toContain('Nilai akhir nominal')
+    // Hasil default (SBN, 10 thn) ikut ter-render.
+    expect(html).toContain('Nilai akhir')
     expect(html).toContain('data-testid="projection-chart"')
   })
 })

@@ -34,10 +34,7 @@ export function PlaceholderPage({ title, description, children }: PlaceholderPag
             <Construction className="h-5 w-5 text-warning" aria-hidden />
             Segera hadir
           </CardTitle>
-          <CardDescription>
-            Halaman ini sedang dibangun. Konten, perhitungan, dan visualisasinya akan diisi
-            oleh agen berikutnya — semua tetap berjalan 100% di perangkatmu, tanpa server.
-          </CardDescription>
+          <CardDescription>Halaman ini sedang dibuat.</CardDescription>
         </CardHeader>
         {children ? <CardContent>{children}</CardContent> : null}
       </Card>

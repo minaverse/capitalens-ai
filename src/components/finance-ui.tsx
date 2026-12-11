@@ -27,8 +27,8 @@ export function PageHeader({
 }) {
   return (
     <div>
-      <h1 className="text-2xl font-bold tracking-tight md:text-3xl">{title}</h1>
-      <p className="mt-1 text-sm text-muted-foreground md:text-base">{description}</p>
+      <h1 className="text-3xl font-extrabold tracking-tight md:text-4xl">{title}</h1>
+      <p className="mt-1.5 text-sm text-muted-foreground md:text-base">{description}</p>
     </div>
   )
 }
@@ -39,26 +39,52 @@ export function StatCard({
   value,
   hint,
   accent,
+  tone = 'default',
 }: {
   label: string
   value: string
   hint?: string
   accent?: boolean
+  /** 'dark' = kartu charcoal kontras, 'beige' = permukaan beige. */
+  tone?: 'default' | 'dark' | 'beige'
 }) {
+  const dark = tone === 'dark'
   return (
-    <Card>
+    <Card
+      className={
+        dark
+          ? 'border-transparent bg-charcoal text-cream dark:bg-card dark:text-card-foreground'
+          : tone === 'beige'
+            ? 'border-transparent bg-beige'
+            : undefined
+      }
+    >
       <CardHeader className="pb-2">
-        <CardTitle className="text-sm font-medium text-muted-foreground">{label}</CardTitle>
+        <CardTitle
+          className={`text-sm font-semibold ${
+            dark ? 'text-cream/60 dark:text-muted-foreground' : 'text-muted-foreground'
+          }`}
+        >
+          {label}
+        </CardTitle>
       </CardHeader>
       <CardContent>
         <div
-          className={`text-xl font-bold tracking-tight md:text-2xl ${
-            accent ? 'text-accent' : ''
+          className={`text-xl font-extrabold tracking-tight md:text-2xl ${
+            accent ? 'text-accent' : dark ? 'text-sun dark:text-foreground' : ''
           }`}
         >
           {value}
         </div>
-        {hint ? <p className="mt-1 text-xs text-muted-foreground">{hint}</p> : null}
+        {hint ? (
+          <p
+            className={`mt-1 text-xs ${
+              dark ? 'text-cream/60 dark:text-muted-foreground' : 'text-muted-foreground'
+            }`}
+          >
+            {hint}
+          </p>
+        ) : null}
       </CardContent>
     </Card>
   )
@@ -78,7 +104,7 @@ export function Field({
 }) {
   return (
     <div className="space-y-1.5">
-      <Label htmlFor={id}>{label}</Label>
+      <Label htmlFor={id} className="text-sm font-semibold">{label}</Label>
       {children}
       {hint ? <p className="text-xs text-muted-foreground">{hint}</p> : null}
     </div>
@@ -111,7 +137,7 @@ export function NumberField({
     <Field id={id} label={label} hint={hint}>
       <div className="relative">
         {prefix ? (
-          <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">
+          <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">
             {prefix}
           </span>
         ) : null}
@@ -127,7 +153,7 @@ export function NumberField({
             const v = Number(e.target.value)
             onChange(Number.isFinite(v) ? v : 0)
           }}
-          className={prefix ? 'pl-11' : undefined}
+          className={prefix ? 'pl-12' : undefined}
         />
       </div>
     </Field>
@@ -138,13 +164,11 @@ export function NumberField({
  * Banner label wajib (FINANCIAL_METHODOLOGY §20): setiap angka yang
  * ditampilkan adalah simulasi/ilustrasi, bukan jaminan hasil.
  */
-export function DisclaimerBanner({ label = 'Simulasi (asumsi)' }: { label?: string }) {
+export function DisclaimerBanner({ label = 'Simulasi' }: { label?: string }) {
   return (
-    <div className="rounded-lg border border-warning/40 bg-warning/10 px-4 py-3 text-sm">
-      <span className="font-semibold">Label: {label}.</span>{' '}
-      Angka di halaman ini adalah ilustrasi berdasarkan asumsi yang kamu pilih — bukan
-      proyeksi yang dijamin, bukan data historis, dan bukan saran atau rekomendasi
-      investasi.
+    <div className="rounded-3xl border border-sun/60 bg-sun/25 px-5 py-3.5 text-sm dark:bg-sun/10">
+      <span className="font-semibold">{label}.</span> Berdasarkan perkiraan — bukan
+      jaminan hasil, bukan saran investasi.
     </div>
   )
 }

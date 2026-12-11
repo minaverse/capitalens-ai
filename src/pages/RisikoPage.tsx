@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { listRiskAssessments, saveRiskAssessment } from '../lib/storage/db'
-import { DisclaimerBanner, PageHeader, PageMotion, StatCard } from '../components/finance-ui'
+import { PageHeader, PageMotion, StatCard } from '../components/finance-ui'
 import { Button } from '../components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../components/ui/card'
 import type { RiskAssessment } from '../lib/storage/types'
@@ -24,7 +24,7 @@ const QUESTIONS: Question[] = [
   },
   {
     id: 'drop',
-    text: 'Portofoliomu turun 20% dalam setahun. Apa yang kamu lakukan?',
+    text: 'Investasimu turun 20% dalam setahun. Apa yang kamu lakukan?',
     options: [
       { label: 'Jual semuanya agar tidak makin rugi', score: 1 },
       { label: 'Jual sebagian', score: 2 },
@@ -69,7 +69,7 @@ const QUESTIONS: Question[] = [
       { label: 'Tidak paham — maunya yang aman saja', score: 1 },
       { label: 'Paham dasarnya', score: 2 },
       { label: 'Paham cukup baik', score: 3 },
-      { label: 'Paham mendalam, termasuk volatilitas', score: 4 },
+      { label: 'Paham mendalam, termasuk naik-turun harga', score: 4 },
     ],
   },
   {
@@ -96,7 +96,7 @@ const QUESTIONS: Question[] = [
 
 const ALLOCATIONS: Record<string, { label: string; mix: { name: string; pct: number }[] }> = {
   Konservatif: {
-    label: 'Fokus pada keamanan modal dan likuiditas.',
+    label: 'Fokus menjaga uang tetap aman dan mudah diambil.',
     mix: [
       { name: 'Deposito & SBN Ritel', pct: 60 },
       { name: 'Reksa Dana Pasar Uang / Pendapatan Tetap', pct: 30 },
@@ -104,7 +104,7 @@ const ALLOCATIONS: Record<string, { label: string; mix: { name: string; pct: num
     ],
   },
   Moderat: {
-    label: 'Seimbang antara pertumbuhan dan keamanan.',
+    label: 'Seimbang antara tumbuh dan aman.',
     mix: [
       { name: 'Deposito & SBN Ritel', pct: 35 },
       { name: 'Reksa Dana Campuran / Pendapatan Tetap', pct: 30 },
@@ -113,7 +113,7 @@ const ALLOCATIONS: Record<string, { label: string; mix: { name: string; pct: num
     ],
   },
   Agresif: {
-    label: 'Fokus pada pertumbuhan jangka panjang, siap menghadapi fluktuasi besar.',
+    label: 'Fokus tumbuh jangka panjang, siap menghadapi naik-turun besar.',
     mix: [
       { name: 'Saham / Reksa Dana Saham', pct: 50 },
       { name: 'Reksa Dana Campuran', pct: 20 },
@@ -171,14 +171,13 @@ export function RisikoPage() {
     <PageMotion>
       <PageHeader
         title="Profil Risiko"
-        description="Kuesioner profil risiko untuk memetakan toleransi risikomu dan merekomendasikan alokasi aset yang sesuai. Hasilnya adalah gambaran umum, bukan nasihat personal."
+        description="Jawab 8 pertanyaan untuk tahu profil risikomu."
       />
-      <DisclaimerBanner />
 
       <Card>
         <CardHeader>
           <CardTitle>Kuesioner — {answeredCount}/{QUESTIONS.length} terjawab</CardTitle>
-          <CardDescription>Jawab sejujurnya sesuai kondisimu saat ini.</CardDescription>
+          <CardDescription>Jawab sesuai kondisimu saat ini.</CardDescription>
         </CardHeader>
         <CardContent className="space-y-6">
           {QUESTIONS.map((q, qi) => (
@@ -192,8 +191,8 @@ export function RisikoPage() {
                   return (
                     <label
                       key={opt.label}
-                      className={`flex cursor-pointer items-center gap-2 rounded-lg border p-3 text-sm ${
-                        selected ? 'border-primary bg-primary/5' : ''
+                      className={`flex cursor-pointer items-center gap-2 rounded-3xl border p-4 text-sm ${
+                        selected ? 'border-charcoal bg-sun/20 dark:border-sun dark:bg-sun/10' : ''
                       }`}
                     >
                       <input
@@ -237,7 +236,7 @@ export function RisikoPage() {
           <CardHeader>
             <CardTitle>Profilmu: {result.profile}</CardTitle>
             <CardDescription>
-              Skor rata-rata {result.score} dari 4. {allocation.label}
+              Skor {result.score} dari 4. {allocation.label}
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
@@ -248,21 +247,20 @@ export function RisikoPage() {
                     <span>{m.name}</span>
                     <span className="font-medium">{m.pct}%</span>
                   </div>
-                  <div className="h-2 overflow-hidden rounded-full bg-muted">
-                    <div className="h-full bg-accent" style={{ width: `${m.pct}%` }} />
+                  <div className="h-2.5 overflow-hidden rounded-full bg-secondary">
+                    <div className="h-full rounded-full bg-sun" style={{ width: `${m.pct}%` }} />
                   </div>
                 </div>
               ))}
             </div>
             <p className="text-xs text-muted-foreground">
-              Alokasi di atas adalah contoh edukasi berdasarkan profil — bukan rekomendasi
-              personal. Sesuaikan dengan tujuan, horizon, dan kondisi keuanganmu, dan
-              tinjau ulang secara berkala.
+              Contoh pembagian dana, bukan saran pribadi. Sesuaikan dengan tujuan dan
+              kondisi keuanganmu.
             </p>
             <StatCard
-              label="Skor profil risiko"
+              label="Skor risiko"
               value={`${result.score} / 4 — ${result.profile}`}
-              hint="Konservatif < 2 · Moderat 2–<3 · Agresif ≥ 3"
+              
             />
           </CardContent>
         </Card>
@@ -272,7 +270,6 @@ export function RisikoPage() {
         <Card>
           <CardHeader>
             <CardTitle>Riwayat penilaian</CardTitle>
-            <CardDescription>Penilaian profil risiko yang pernah kamu simpan.</CardDescription>
           </CardHeader>
           <CardContent>
             <ul className="space-y-2 text-sm">

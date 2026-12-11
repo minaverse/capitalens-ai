@@ -29,9 +29,9 @@ export function DataManager({ compact = false }: { compact?: boolean }) {
         json,
         'application/json',
       )
-      setStatus('Backup JSON berhasil diunduh.')
+      setStatus('Cadangan berhasil diunduh.')
     } catch (e) {
-      setStatus(`Gagal mengekspor: ${e instanceof Error ? e.message : 'kesalahan tak dikenal'}`)
+      setStatus('Gagal mengunduh. Coba lagi.')
     } finally {
       setBusy(false)
     }
@@ -46,9 +46,9 @@ export function DataManager({ compact = false }: { compact?: boolean }) {
         csv,
         'text/csv',
       )
-      setStatus('CSV simulasi berhasil diunduh.')
+      setStatus('File simulasi berhasil diunduh.')
     } catch (e) {
-      setStatus(`Gagal mengekspor: ${e instanceof Error ? e.message : 'kesalahan tak dikenal'}`)
+      setStatus('Gagal mengunduh. Coba lagi.')
     } finally {
       setBusy(false)
     }
@@ -60,11 +60,11 @@ export function DataManager({ compact = false }: { compact?: boolean }) {
       const text = await file.text()
       const res = await importAllData(text)
       setStatus(
-        `Impor selesai: ${res.imported} baris dimasukkan.` +
-          (res.errors.length > 0 ? ` Peringatan: ${res.errors.join(' ')}` : ''),
+        `Selesai: ${res.imported} data dimasukkan.` +
+          (res.errors.length > 0 ? ` ${res.errors.join(' ')}` : ''),
       )
     } catch (e) {
-      setStatus(`Gagal mengimpor: ${e instanceof Error ? e.message : 'kesalahan tak dikenal'}`)
+      setStatus('Gagal memulihkan cadangan. Periksa filenya, lalu coba lagi.')
     } finally {
       setBusy(false)
       if (fileRef.current) fileRef.current.value = ''
@@ -79,10 +79,10 @@ export function DataManager({ compact = false }: { compact?: boolean }) {
     setBusy(true)
     try {
       await deleteAllData()
-      setStatus('Semua data lokal berhasil dihapus.')
+      setStatus('Semua data berhasil dihapus.')
       setConfirmDelete(false)
     } catch (e) {
-      setStatus(`Gagal menghapus: ${e instanceof Error ? e.message : 'kesalahan tak dikenal'}`)
+      setStatus('Gagal menghapus. Coba lagi.')
     } finally {
       setBusy(false)
     }
@@ -91,19 +91,18 @@ export function DataManager({ compact = false }: { compact?: boolean }) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Ekspor, impor &amp; hapus data</CardTitle>
+        <CardTitle>Cadangan data</CardTitle>
         <CardDescription>
-          Data tersimpan lokal di perangkatmu (IndexedDB). Backup JSON berisi seluruh
-          tabel; impor akan menggabungkan (menimpa baris dengan id yang sama).
+          Unduh cadangan, pulihkan dari cadangan, atau hapus semua data.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-3">
         <div className="flex flex-wrap gap-2">
           <Button onClick={handleExportJson} disabled={busy} variant="outline" size="sm">
-            <Download className="h-4 w-4" aria-hidden /> Unduh backup (JSON)
+            <Download className="h-4 w-4" aria-hidden /> Unduh cadangan
           </Button>
           <Button onClick={handleExportCsv} disabled={busy} variant="outline" size="sm">
-            <FileDown className="h-4 w-4" aria-hidden /> Unduh simulasi (CSV)
+            <FileDown className="h-4 w-4" aria-hidden /> Unduh simulasi
           </Button>
           <Button
             onClick={() => fileRef.current?.click()}
@@ -111,14 +110,14 @@ export function DataManager({ compact = false }: { compact?: boolean }) {
             variant="outline"
             size="sm"
           >
-            <FileUp className="h-4 w-4" aria-hidden /> Impor backup (JSON)
+            <FileUp className="h-4 w-4" aria-hidden /> Pulihkan cadangan
           </Button>
           <input
             ref={fileRef}
             type="file"
             accept="application/json,.json"
             className="hidden"
-            aria-label="Pilih file backup JSON"
+            aria-label="Pilih file cadangan"
             onChange={(e) => {
               const f = e.target.files?.[0]
               if (f) void handleImportFile(f)
@@ -131,7 +130,7 @@ export function DataManager({ compact = false }: { compact?: boolean }) {
             size="sm"
           >
             <Trash2 className="h-4 w-4" aria-hidden />
-            {confirmDelete ? 'Klik lagi untuk menghapus SEMUA data' : 'Hapus semua data'}
+            {confirmDelete ? 'Yakin? Klik lagi untuk menghapus semua' : 'Hapus semua data'}
           </Button>
           {confirmDelete ? (
             <Button variant="ghost" size="sm" onClick={() => setConfirmDelete(false)}>
@@ -141,9 +140,7 @@ export function DataManager({ compact = false }: { compact?: boolean }) {
         </div>
         {compact ? null : (
           <p className="text-xs text-muted-foreground">
-            Perhatian: menghapus data tidak bisa dibatalkan. Unduh backup dulu bila datamu
-            penting — data yang hanya ada di browser ini akan hilang bila cache browser
-            dibersihkan.
+            Menghapus data tidak bisa dibatalkan. Unduh cadangan dulu bila datamu penting.
           </p>
         )}
         {status ? (

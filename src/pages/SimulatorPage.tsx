@@ -38,10 +38,10 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '../components/ui/tabs'
 type ScenarioKey = 'pessimistic' | 'base' | 'optimistic' | 'custom'
 
 const SCENARIO_LABEL: Record<ScenarioKey, string> = {
-  pessimistic: 'Pesimistis',
-  base: 'Basis',
-  optimistic: 'Optimistis',
-  custom: 'Kustom',
+  pessimistic: 'Rendah',
+  base: 'Sedang',
+  optimistic: 'Tinggi',
+  custom: 'Atur sendiri',
 }
 
 const PREFILL_KEY = 'capitalens:prefill'
@@ -161,7 +161,7 @@ export function SimulatorPage() {
       })
       setMcResult(res)
     } catch (e) {
-      setMcError(e instanceof Error ? e.message : 'Monte Carlo gagal dijalankan.')
+      setMcError('Simulasi gagal dijalankan. Periksa angkamu, lalu coba lagi.')
     } finally {
       setMcRunning(false)
     }
@@ -227,22 +227,22 @@ export function SimulatorPage() {
     const doc = new jsPDF()
     let y = 16
     doc.setFontSize(16)
-    doc.text('CAPITALENS AI — Ringkasan Simulasi Investasi', 14, y)
+    doc.text('CAPITALENS AI — Ringkasan Simulasi', 14, y)
     y += 10
     doc.setFontSize(11)
     const lines = [
       `Aset: ${asset.name} (${asset.category})`,
-      `Skenario: ${SCENARIO_LABEL[scenario]} — imbal hasil asumsi ${formatPct(rate)} per tahun`,
-      `Modal awal: ${formatIDR(principal)} | Setoran bulanan: ${formatIDR(monthly)} | Tenor: ${safeYears} tahun`,
+      `Perkiraan imbal hasil: ${SCENARIO_LABEL[scenario]} (${formatPct(rate)} per tahun)`,
+      `Modal awal: ${formatIDR(principal)} | Setoran bulanan: ${formatIDR(monthly)} | Lama: ${safeYears} tahun`,
       `Inflasi: ${inflationPct}% | Biaya: ${feePct}% | Pajak: ${taxPct}%`,
       '',
       `Total disetor: ${formatIDR(last.invested)}`,
-      `Nilai akhir nominal: ${formatIDR(last.nominal)}`,
-      `Nilai akhir riil (daya beli hari ini): ${formatIDR(last.real)}`,
+      `Nilai akhir: ${formatIDR(last.nominal)}`,
+      `Nilai akhir (daya beli hari ini): ${formatIDR(last.real)}`,
       `Keuntungan bersih: ${formatIDR(netGain)}`,
-      `Biaya kumulatif: ${formatIDR(last.feesPaid)} | Pajak kumulatif: ${formatIDR(last.taxPaid)}`,
+      `Total biaya: ${formatIDR(last.feesPaid)} | Total pajak: ${formatIDR(last.taxPaid)}`,
       '',
-      'Label: Simulasi (asumsi) — ilustrasi, bukan jaminan hasil dan bukan saran investasi.',
+      'Ini simulasi berdasarkan perkiraan — bukan jaminan hasil, bukan saran investasi.',
     ]
     for (const line of lines) {
       doc.text(line, 14, y)
@@ -253,7 +253,7 @@ export function SimulatorPage() {
     doc.text('Perkembangan tahunan', 14, y)
     y += 7
     doc.setFontSize(10)
-    doc.text('Thn | Disetor | Nominal | Riil', 14, y)
+    doc.text('Thn | Disetor | Nilai akhir | Daya beli', 14, y)
     y += 6
     for (const p of points) {
       if (y > 280) {
@@ -275,8 +275,8 @@ export function SimulatorPage() {
   return (
     <PageMotion>
       <PageHeader
-        title="Simulator Investasi"
-        description="Simulasikan pertumbuhan dana: setoran awal, setoran berkala, horizon, dan asumsi imbal hasil — dengan perhitungan Decimal.js yang presisi."
+        title="Simulator"
+        description="Lihat perkiraan pertumbuhan uangmu."
       />
       <DisclaimerBanner />
 
@@ -284,7 +284,7 @@ export function SimulatorPage() {
         <TabsList className="flex h-auto flex-wrap">
           <TabsTrigger value="investasi">Investasi</TabsTrigger>
           <TabsTrigger value="properti">Properti</TabsTrigger>
-          <TabsTrigger value="fire">FIRE &amp; Pasif</TabsTrigger>
+          <TabsTrigger value="fire">Pensiun &amp; Pasif</TabsTrigger>
           <TabsTrigger value="deposito">Deposito &amp; Obligasi</TabsTrigger>
         </TabsList>
 
@@ -292,21 +292,17 @@ export function SimulatorPage() {
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                <Calculator className="h-5 w-5" aria-hidden /> Parameter simulasi
+                <Calculator className="h-5 w-5" aria-hidden /> Angka simulasi
               </CardTitle>
-              <CardDescription>
-                Pilih aset &amp; skenario dari basis data asumsi lokal. Kontribusi bulanan
-                diinvestasikan di awal bulan (annuity due).
-              </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="grid gap-4 sm:grid-cols-2">
-                <Field id="asset" label="Aset (basis data asumsi)">
+                <Field id="asset" label="Pilih aset">
                   <select
                     id="asset"
                     value={assetId}
                     onChange={(e) => applyAsset(e.target.value)}
-                    className="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm shadow-sm"
+                    className="flex h-11 w-full rounded-full border border-input bg-background/70 px-4 py-1 text-sm"
                   >
                     {assets.map((a) => (
                       <option key={a.id} value={a.id}>
@@ -316,12 +312,12 @@ export function SimulatorPage() {
                   </select>
                   <p className="text-xs text-muted-foreground">{asset.description}</p>
                 </Field>
-                <Field id="scenario" label="Skenario imbal hasil">
+                <Field id="scenario" label="Perkiraan imbal hasil">
                   <select
                     id="scenario"
                     value={scenario}
                     onChange={(e) => setScenario(e.target.value as ScenarioKey)}
-                    className="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm shadow-sm"
+                    className="flex h-11 w-full rounded-full border border-input bg-background/70 px-4 py-1 text-sm"
                   >
                     {(Object.keys(SCENARIO_LABEL) as ScenarioKey[]).map((k) => (
                       <option key={k} value={k}>
@@ -333,18 +329,15 @@ export function SimulatorPage() {
                       </option>
                     ))}
                   </select>
-                  <p className="text-xs text-muted-foreground">
-                    Volatilitas asumsi: {formatPct(volatility)} per tahun (dipakai Monte Carlo).
-                  </p>
                 </Field>
               </div>
               {scenario === 'custom' ? (
                 <NumberField
                   id="customRate"
-                  label="Imbal hasil kustom (% per tahun)"
+                  label="Imbal hasil sendiri (% per tahun)"
                   value={customRatePct}
                   onChange={setCustomRatePct}
-                  hint="Asumsimu sendiri — beri label jelas saat membagikan hasil."
+                  
                 />
               ) : null}
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -363,16 +356,16 @@ export function SimulatorPage() {
                   onChange={setMonthly}
                   min={0}
                   prefix="Rp"
-                  hint="Diinvestasikan di awal setiap bulan."
+                  
                 />
                 <NumberField
                   id="years"
-                  label="Tenor (tahun)"
+                  label="Lama investasi (tahun)"
                   value={years}
                   onChange={setYears}
                   min={1}
                   max={50}
-                  hint="1–50 tahun."
+                  hint="1–50 tahun"
                 />
                 <NumberField
                   id="inflation"
@@ -385,17 +378,17 @@ export function SimulatorPage() {
                 />
                 <NumberField
                   id="fee"
-                  label="Biaya pengelolaan (% per tahun)"
+                  label="Biaya (% per tahun)"
                   value={feePct}
                   onChange={setFeePct}
                   min={0}
                   max={10}
                   step={0.1}
-                  hint={`Default aset: ${asset.fees.managementFee}%. ${asset.fees.note}`}
+                  hint={asset.fees.note}
                 />
                 <NumberField
                   id="tax"
-                  label="Pajak atas keuntungan (% )"
+                  label="Pajak keuntungan (%)"
                   value={taxPct}
                   onChange={setTaxPct}
                   min={0}
@@ -412,13 +405,13 @@ export function SimulatorPage() {
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 <StatCard label="Total disetor" value={formatIDR(last.invested)} />
                 <StatCard
-                  label="Nilai akhir nominal"
+                  label="Nilai akhir"
                   value={formatIDR(last.nominal)}
                   hint={`Setelah ${safeYears} tahun`}
                   accent
                 />
                 <StatCard
-                  label="Nilai akhir riil (daya beli hari ini)"
+                  label="Nilai akhir (daya beli hari ini)"
                   value={formatIDR(last.real)}
                   hint={`Inflasi ${inflationPct}%/thn`}
                 />
@@ -428,12 +421,12 @@ export function SimulatorPage() {
                   hint={netGain >= 0 ? 'Di atas total setoran' : 'Di bawah total setoran'}
                 />
                 <StatCard
-                  label="Biaya kumulatif"
+                  label="Total biaya"
                   value={formatIDR(last.feesPaid)}
                   hint={`Biaya ${feePct}%/thn`}
                 />
                 <StatCard
-                  label="Pajak kumulatif"
+                  label="Total pajak"
                   value={formatIDR(last.taxPaid)}
                   hint={`Pajak ${taxPct}% atas keuntungan`}
                 />
@@ -441,18 +434,14 @@ export function SimulatorPage() {
 
               <Card>
                 <CardHeader>
-                  <CardTitle>Proyeksi pertumbuhan</CardTitle>
-                  <CardDescription>
-                    Nominal vs riil vs total disetor — {asset.name}, skenario{' '}
-                    {SCENARIO_LABEL[scenario]} ({formatPct(rate)}/thn).
-                  </CardDescription>
+                  <CardTitle>Pertumbuhan uangmu</CardTitle>
                 </CardHeader>
                 <CardContent>
                   <ProjectionChart
                     xLabels={xLabels}
                     series={[
-                      { name: 'Nominal', data: points.map((p) => p.nominal), area: true },
-                      { name: 'Riil (daya beli)', data: points.map((p) => p.real) },
+                      { name: 'Nilai akhir', data: points.map((p) => p.nominal), area: true },
+                      { name: 'Daya beli hari ini', data: points.map((p) => p.real) },
                       {
                         name: 'Total disetor',
                         data: points.map((p) => p.invested),
@@ -477,9 +466,9 @@ export function SimulatorPage() {
                         <tr className="border-b text-left text-muted-foreground">
                           <th className="py-2 pr-2">Tahun</th>
                           <th className="py-2 pr-2 text-right">Disetor</th>
-                          <th className="py-2 pr-2 text-right">Nominal</th>
-                          <th className="py-2 pr-2 text-right">Riil</th>
-                          <th className="py-2 text-right">Biaya kum.</th>
+                          <th className="py-2 pr-2 text-right">Nilai akhir</th>
+                          <th className="py-2 pr-2 text-right">Daya beli</th>
+                          <th className="py-2 text-right">Total biaya</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -503,10 +492,7 @@ export function SimulatorPage() {
               <Card>
                 <CardHeader>
                   <CardTitle>Simpan &amp; ekspor</CardTitle>
-                  <CardDescription>
-                    Simpan simulasi ini di perangkatmu, atau unduh sebagai PDF/CSV.
-                  </CardDescription>
-                </CardHeader>
+                  </CardHeader>
                 <CardContent className="space-y-3">
                   <div className="flex flex-col gap-2 sm:flex-row">
                     <Input
@@ -537,7 +523,7 @@ export function SimulatorPage() {
             </>
           ) : (
             <p className="text-sm text-muted-foreground">
-              Periksa parameter — tenor harus 1–50 tahun dan angka tidak boleh negatif.
+              Periksa angkamu — lama investasi 1–50 tahun, angka tidak boleh negatif.
             </p>
           )}
 
@@ -585,26 +571,23 @@ function MonteCarloSection(props: {
   error: string | null
   onRun: () => void
 }) {
-  const { principal, monthly, rate, volatility, years, iterations, setIterations, result, running, error, onRun } = props
+  const { principal, iterations, setIterations, result, running, error, onRun } = props
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Simulasi Monte Carlo</CardTitle>
+        <CardTitle>Simulasi banyak skenario</CardTitle>
         <CardDescription>
-          Uji ketahanan rencanamu terhadap ribuan skenario pasar acak (model GBM, seed tetap
-          42 — hasil dapat direproduksi). Dijalankan di Web Worker agar UI tidak membeku;
-          otomatis memakai thread utama bila Worker tidak tersedia. Label: Proyeksi
-          probabilistik.
+          Lihat rentang hasil bila pasar naik-turun, dari ribuan kemungkinan.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
         <div className="flex flex-wrap items-end gap-3">
-          <Field id="mcIterations" label="Jumlah iterasi">
+          <Field id="mcIterations" label="Jumlah skenario">
             <select
               id="mcIterations"
               value={iterations}
               onChange={(e) => setIterations(Number(e.target.value))}
-              className="flex h-9 rounded-md border border-input bg-background px-3 py-1 text-sm shadow-sm"
+              className="flex h-11 rounded-full border border-input bg-background/70 px-4 py-1 text-sm"
             >
               {[500, 1000, 2000, 5000].map((n) => (
                 <option key={n} value={n}>
@@ -615,19 +598,14 @@ function MonteCarloSection(props: {
           </Field>
           <Button onClick={onRun} disabled={running || principal <= 0}>
             <Play className="h-4 w-4" aria-hidden />
-            {running ? 'Menjalankan…' : 'Jalankan Monte Carlo'}
+            {running ? 'Menjalankan…' : 'Jalankan simulasi'}
           </Button>
           {principal <= 0 ? (
             <p className="text-xs text-muted-foreground">
-              Isi modal awal lebih dari Rp0 untuk menjalankan Monte Carlo.
+              Isi modal awal lebih dari Rp0 dulu.
             </p>
           ) : null}
         </div>
-        <p className="text-xs text-muted-foreground">
-          Parameter: modal awal {formatIDR(principal)}, setoran {formatIDR(monthly)}/bulan,
-          return rata-rata {formatPct(rate)}, volatilitas {formatPct(volatility)}, tenor{' '}
-          {years} tahun.
-        </p>
         {error ? (
           <p className="text-sm text-destructive" role="alert">
             {error}
@@ -636,29 +614,29 @@ function MonteCarloSection(props: {
         {result ? (
           <>
             <ProjectionChart
-              title="Kipas persentil Monte Carlo (p10–p90)"
+              title="Rentang hasil"
               testId="monte-carlo-chart"
               xLabels={result.p50.map((_, i) => `Tahun ${i + 1}`)}
-              series={[{ name: 'Median (p50)', data: result.p50 }]}
-              band={{ name: 'p10–p90', lower: result.p10, upper: result.p90 }}
+              series={[{ name: 'Hasil tengah', data: result.p50 }]}
+              band={{ name: 'Rentang hasil', lower: result.p10, upper: result.p90 }}
               yAxisLabel="Rupiah"
             />
             <div className="grid gap-4 sm:grid-cols-3">
               <StatCard
-                label="Hasil akhir p10 (pesimistis)"
+                label="Skenario buruk"
                 value={formatIDR(result.p10[result.p10.length - 1])}
-                hint="10% skenario berakhir di bawah angka ini"
+                hint="Hasil rendah yang masih mungkin"
               />
               <StatCard
-                label="Hasil akhir p50 (median)"
+                label="Skenario tengah"
                 value={formatIDR(result.p50[result.p50.length - 1])}
-                hint="Separuh skenario di atas, separuh di bawah"
+                hint="Hasil paling umum"
                 accent
               />
               <StatCard
-                label="Hasil akhir p90 (optimistis)"
+                label="Skenario baik"
                 value={formatIDR(result.p90[result.p90.length - 1])}
-                hint="10% skenario berakhir di atas angka ini"
+                hint="Hasil tinggi yang masih mungkin"
               />
             </div>
           </>
@@ -715,25 +693,21 @@ function PropertyTab() {
       <DisclaimerBanner />
       <Card>
         <CardHeader>
-          <CardTitle>Proyeksi properti</CardTitle>
-          <CardDescription>
-            Apresiasi harga dan sewa adalah asumsi pengguna — tidak ada feed harga properti
-            live. Arus kas bersih = sewa tahunan − biaya tahunan.
-          </CardDescription>
+          <CardTitle>Properti</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             <NumberField id="propPrice" label="Harga properti (Rp)" value={price} onChange={setPrice} min={0} prefix="Rp" />
-            <NumberField id="propApp" label="Apresiasi (% per tahun)" value={appreciation} onChange={setAppreciation} step={0.5} />
-            <NumberField id="propYears" label="Tenor (tahun)" value={years} onChange={setYears} min={1} max={50} />
-            <NumberField id="propYield" label="Rental yield (% per tahun)" value={rentalYield} onChange={setRentalYield} step={0.5} />
-            <NumberField id="propCosts" label="Biaya tahunan (Rp)" value={annualCosts} onChange={setAnnualCosts} min={0} prefix="Rp" hint="Pajak, perawatan, asuransi, dll." />
+            <NumberField id="propApp" label="Kenaikan harga (% per tahun)" value={appreciation} onChange={setAppreciation} step={0.5} />
+            <NumberField id="propYears" label="Lama (tahun)" value={years} onChange={setYears} min={1} max={50} />
+            <NumberField id="propYield" label="Hasil sewa (% per tahun)" value={rentalYield} onChange={setRentalYield} step={0.5} />
+            <NumberField id="propCosts" label="Biaya tahunan (Rp)" value={annualCosts} onChange={setAnnualCosts} min={0} prefix="Rp" hint="Pajak, perawatan, asuransi" />
           </div>
           {lastRow ? (
             <div className="grid gap-4 sm:grid-cols-3">
               <StatCard label={`Nilai properti tahun ${years}`} value={formatIDR(lastRow.value)} accent />
               <StatCard label="Sewa tahun terakhir" value={formatIDR(lastRow.rentalIncome)} />
-              <StatCard label="Arus kas bersih / tahun" value={formatIDR(lastRow.netCashFlow)} hint={lastRow.netCashFlow >= 0 ? 'Positif' : 'Negatif — biaya melebihi sewa'} />
+              <StatCard label="Sisa sewa per tahun" value={formatIDR(lastRow.netCashFlow)} hint={lastRow.netCashFlow >= 0 ? 'Sewa lebih besar dari biaya' : 'Biaya lebih besar dari sewa'} />
             </div>
           ) : null}
           {rows.length > 0 ? (
@@ -751,17 +725,13 @@ function PropertyTab() {
 
       <Card>
         <CardHeader>
-          <CardTitle>KPR — cicilan anuitas</CardTitle>
-          <CardDescription>
-            Metode anuitas (standar bank Indonesia). Tabel menampilkan 12 bulan pertama;
-            cicilan terakhir menyesuaikan agar saldo akhir tepat Rp0.
-          </CardDescription>
+          <CardTitle>KPR</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="grid gap-4 sm:grid-cols-3">
             <NumberField id="kprPrincipal" label="Pokok KPR (Rp)" value={kprPrincipal} onChange={setKprPrincipal} min={0} prefix="Rp" />
             <NumberField id="kprRate" label="Bunga (% per tahun)" value={kprRate} onChange={setKprRate} step={0.1} />
-            <NumberField id="kprMonths" label="Tenor (bulan)" value={kprMonths} onChange={setKprMonths} min={1} max={360} />
+            <NumberField id="kprMonths" label="Lama cicilan (bulan)" value={kprMonths} onChange={setKprMonths} min={1} max={360} />
           </div>
           <StatCard label="Cicilan bulanan" value={formatIDR(payment)} hint={`Total bayar ± ${formatIDR(payment * kprMonths)}`} accent />
           {schedule.length > 0 ? (
@@ -822,34 +792,32 @@ function FireTab() {
       <DisclaimerBanner />
       <Card>
         <CardHeader>
-          <CardTitle>FIRE &amp; penghasilan pasif</CardTitle>
+          <CardTitle>Pensiun dini &amp; penghasilan pasif</CardTitle>
           <CardDescription>
-            Aturan 4% adalah patokan umum (rule of thumb), bukan jaminan — hasil
-            bergantung pada return dan inflasi nyata. FIRE number = pengeluaran tahunan ÷
-            tingkat penarikan.
+            Berapa dana yang perlu terkumpul agar kamu bisa berhenti bekerja.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             <NumberField id="fireExpenses" label="Pengeluaran tahunan (Rp)" value={annualExpenses} onChange={setAnnualExpenses} min={0} prefix="Rp" />
-            <NumberField id="fireWithdrawal" label="Tingkat penarikan (% per tahun)" value={withdrawal} onChange={setWithdrawal} min={0.5} max={10} step={0.5} hint="Umumnya 4%." />
+            <NumberField id="fireWithdrawal" label="Penarikan per tahun (%)" value={withdrawal} onChange={setWithdrawal} min={0.5} max={10} step={0.5} hint="Biasanya 4%" />
             <NumberField id="fireSavings" label="Tabungan/investasi saat ini (Rp)" value={currentSavings} onChange={setCurrentSavings} min={0} prefix="Rp" />
             <NumberField id="fireMonthly" label="Setoran bulanan (Rp)" value={monthly} onChange={setMonthly} min={0} prefix="Rp" />
-            <NumberField id="fireRate" label="Imbal hasil asumsi (% per tahun)" value={ratePct} onChange={setRatePct} step={0.5} />
-            <NumberField id="fireYield" label="Yield pasif asumsi (% per tahun)" value={yieldPct} onChange={setYieldPct} step={0.5} hint="Dividen + kupon + bunga + sewa bersih." />
+            <NumberField id="fireRate" label="Perkiraan imbal hasil (% per tahun)" value={ratePct} onChange={setRatePct} step={0.5} />
+            <NumberField id="fireYield" label="Hasil pasif (% per tahun)" value={yieldPct} onChange={setYieldPct} step={0.5} hint="Dividen, bunga, dan sewa" />
           </div>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            <StatCard label="FIRE number" value={formatIDR(target)} hint={`${formatPct(withdrawal / 100)} × pengeluaran tahunan`} accent />
+            <StatCard label="Target dana pensiun" value={formatIDR(target)} hint="Agar pengeluaran tahunan tertutup" accent />
             <StatCard
-              label="Waktu menuju FIRE"
-              value={years === null ? 'Tidak tercapai (100 thn)' : years === 0 ? 'Sudah tercapai' : `${years.toFixed(1)} tahun`}
-              hint="Dengan setoran & return di atas"
+              label="Waktu mencapai target"
+              value={years === null ? 'Belum tercapai' : years === 0 ? 'Sudah tercapai' : `${years.toFixed(1)} tahun`}
+              
             />
             <StatCard label="Penghasilan pasif (saat ini)" value={`${formatIDR(passive.monthly)}/bln`} hint={`${formatIDR(passive.annual)}/tahun dari ${formatIDR(currentSavings)}`} />
           </div>
           <p className="text-sm text-muted-foreground">
-            Agar mencapai FIRE number dalam 10 tahun dengan return {ratePct}%/thn, setoran
-            bulanan yang dibutuhkan: <strong>{formatIDR(neededMonthly)}</strong>.
+            Agar target tercapai dalam 10 tahun, setoran bulanan yang dibutuhkan:{' '}
+            <strong>{formatIDR(neededMonthly)}</strong>.
           </p>
         </CardContent>
       </Card>
@@ -890,24 +858,23 @@ function DepositBondTab() {
       <DisclaimerBanner />
       <Card>
         <CardHeader>
-          <CardTitle>Deposito berjangka</CardTitle>
+          <CardTitle>Deposito</CardTitle>
           <CardDescription>
-            Bunga sederhana, PPh final 20% atas bunga — dibebaskan bila saldo ≤
-            Rp7.500.000 (PP 131/2000). Nilai jatuh tempo ditampilkan NETTO setelah pajak.
+            Sudah dipotong pajak bunga 20% (bebas pajak bila saldo ≤ Rp7.500.000).
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="grid gap-4 sm:grid-cols-3">
             <NumberField id="depPrincipal" label="Pokok deposito (Rp)" value={depPrincipal} onChange={setDepPrincipal} min={0} prefix="Rp" />
             <NumberField id="depRate" label="Suku bunga (% per tahun)" value={depRate} onChange={setDepRate} step={0.1} />
-            <NumberField id="depMonths" label="Tenor (bulan)" value={depMonths} onChange={setDepMonths} min={1} max={120} />
+            <NumberField id="depMonths" label="Lama deposito (bulan)" value={depMonths} onChange={setDepMonths} min={1} max={120} />
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
-            <StatCard label="Nilai jatuh tempo (netto)" value={formatIDR(maturity)} accent />
+            <StatCard label="Uang diterima saat jatuh tempo" value={formatIDR(maturity)} accent />
             <StatCard
               label="Bunga bersih diterima"
               value={formatIDR(maturity - depPrincipal)}
-              hint={taxFree ? 'PPh 0% — saldo ≤ Rp7.500.000' : 'Setelah PPh final 20%'}
+              hint={taxFree ? 'Bebas pajak' : 'Setelah pajak 20%'}
             />
           </div>
         </CardContent>
@@ -915,24 +882,20 @@ function DepositBondTab() {
 
       <Card>
         <CardHeader>
-          <CardTitle>Harga obligasi (teoretis, edukasi)</CardTitle>
-          <CardDescription>
-            Harga = nilai kini kupon + nilai kini pokok, didiskonto pada yield yang
-            diminta. Bila yield &gt; kupon, harga di bawah par (dan sebaliknya).
-          </CardDescription>
+          <CardTitle>Harga obligasi</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            <NumberField id="bondFace" label="Nilai nominal / face value (Rp)" value={face} onChange={setFace} min={0} prefix="Rp" />
-            <NumberField id="bondCoupon" label="Kupon (% per tahun)" value={coupon} onChange={setCoupon} step={0.25} />
+            <NumberField id="bondFace" label="Nilai nominal (Rp)" value={face} onChange={setFace} min={0} prefix="Rp" />
+            <NumberField id="bondCoupon" label="Bunga kupon (% per tahun)" value={coupon} onChange={setCoupon} step={0.25} />
             <NumberField id="bondYears" label="Jatuh tempo (tahun)" value={bondYears} onChange={setBondYears} min={1} max={30} />
-            <NumberField id="bondYield" label="Yield yang diminta (% per tahun)" value={yieldRate} onChange={setYieldRate} step={0.25} />
-            <Field id="bondPayments" label="Pembayaran kupon per tahun">
+            <NumberField id="bondYield" label="Imbal hasil yang diminta (% per tahun)" value={yieldRate} onChange={setYieldRate} step={0.25} />
+            <Field id="bondPayments" label="Kupon dibayar">
               <select
                 id="bondPayments"
                 value={paymentsPerYear}
                 onChange={(e) => setPaymentsPerYear(Number(e.target.value))}
-                className="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm shadow-sm"
+                className="flex h-11 w-full rounded-full border border-input bg-background/70 px-4 py-1 text-sm"
               >
                 <option value={1}>1× (tahunan)</option>
                 <option value={2}>2× (semesteran)</option>
@@ -942,17 +905,13 @@ function DepositBondTab() {
             </Field>
           </div>
           <StatCard
-            label="Harga wajar obligasi"
+            label="Perkiraan harga obligasi"
             value={formatIDR(price)}
             hint={
-              price > face ? 'Di atas par (premium)' : price < face ? 'Di bawah par (diskon)' : 'Tepat par'
+              price > face ? 'Di atas nilai nominal' : price < face ? 'Di bawah nilai nominal' : 'Sama dengan nilai nominal'
             }
             accent
           />
-          <p className="text-xs text-muted-foreground">
-            Rumus: P = Σ kupon/(1+y)^t + pokok/(1+y)^n. Lihat halaman Metodologi untuk
-            penjelasan lengkap.
-          </p>
         </CardContent>
       </Card>
     </div>

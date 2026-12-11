@@ -52,9 +52,9 @@ export function PengaturanPage() {
     try {
       await savePreference('defaultInflation', inflation)
       await savePreference('defaultScenario', scenario)
-      setStatus('Preferensi tersimpan di perangkatmu — Simulator akan memakai nilai ini sebagai default.')
+      setStatus('Tersimpan. Simulator akan memakai nilai ini.')
     } catch (e) {
-      setStatus(`Gagal menyimpan: ${e instanceof Error ? e.message : 'kesalahan tak dikenal'}`)
+      setStatus('Gagal menyimpan. Coba lagi.')
     }
   }
 
@@ -65,7 +65,7 @@ export function PengaturanPage() {
       setDeferredPrompt(null)
     } else {
       setStatus(
-        'Prompt instalasi tidak tersedia di browser ini saat ini. Di Chrome/Edge desktop: menu ⋮ → “Instal CAPITALENS AI”. Di Android: menu browser → “Tambahkan ke layar utama”.',
+        'Belum bisa diinstal dari sini. Di menu browser, pilih “Instal aplikasi” atau “Tambahkan ke layar utama”.',
       )
     }
   }
@@ -74,46 +74,39 @@ export function PengaturanPage() {
     <PageMotion>
       <PageHeader
         title="Pengaturan"
-        description="Tema, mata uang tampilan, ekspor/impor data (CSV/JSON/PDF), dan pengelolaan data lokalmu."
+        description="Atur nilai awal simulasi dan kelola datamu."
       />
 
       <Card>
         <CardHeader>
-          <CardTitle>Preferensi default</CardTitle>
-          <CardDescription>
-            Dipakai sebagai nilai awal di Simulator. Mata uang tampilan selalu Rupiah (IDR)
-            — aplikasi ini Indonesia-first.
-          </CardDescription>
+          <CardTitle>Nilai awal simulasi</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="grid gap-4 sm:grid-cols-2">
             <NumberField
               id="prefInflation"
-              label="Inflasi default (% per tahun)"
+              label="Inflasi awal (% per tahun)"
               value={inflation}
               onChange={setInflation}
               min={0}
               max={30}
               step={0.1}
-              hint="Dipakai Simulator bila aset tidak punya inflasi default sendiri."
+              
             />
-            <Field id="prefScenario" label="Skenario default">
+            <Field id="prefScenario" label="Perkiraan imbal hasil awal">
               <select
                 id="prefScenario"
                 value={scenario}
                 onChange={(e) => setScenario(e.target.value as ScenarioPref)}
-                className="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm shadow-sm"
+                className="flex h-11 w-full rounded-full border border-input bg-background/70 px-4 py-1 text-sm"
               >
-                <option value="pessimistic">Pesimistis</option>
-                <option value="base">Basis</option>
-                <option value="optimistic">Optimistis</option>
+                <option value="pessimistic">Rendah</option>
+                <option value="base">Sedang</option>
+                <option value="optimistic">Tinggi</option>
               </select>
-              <p className="text-xs text-muted-foreground">
-                Tema gelap/terang diatur dari tombol di header — tersimpan di browser.
-              </p>
             </Field>
           </div>
-          <Button onClick={() => void handleSavePrefs()}>Simpan preferensi</Button>
+          <Button onClick={() => void handleSavePrefs()}>Simpan</Button>
           {status ? (
             <p className="text-sm" role="status">
               {status}
@@ -124,10 +117,9 @@ export function PengaturanPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle>Penyimpanan lokal</CardTitle>
+          <CardTitle>Data kamu</CardTitle>
           <CardDescription>
-            Semua data hanya ada di browser perangkat ini (IndexedDB, database
-            “CapitalensDB”). Tidak ada akun, tidak ada sinkronisasi cloud.
+            Semua data hanya tersimpan di perangkat ini. Tidak ada akun.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
@@ -136,16 +128,15 @@ export function PengaturanPage() {
               <StatCard label="Simulasi tersimpan" value={String(counts.sims)} />
               <StatCard label="Tujuan" value={String(counts.goals)} />
               <StatCard label="Penilaian risiko" value={String(counts.risks)} />
-              <StatCard label="Dataset" value={String(counts.datasets)} />
+              <StatCard label="File data" value={String(counts.datasets)} />
             </div>
           ) : (
-            <p className="text-sm text-muted-foreground">Memuat info penyimpanan…</p>
+            <p className="text-sm text-muted-foreground">Memuat…</p>
           )}
-          <div className="rounded-lg border border-warning/40 bg-warning/10 px-4 py-3 text-sm">
-            <span className="font-semibold">Peringatan kehilangan data: </span>
-            data yang hanya tersimpan di browser ini akan hilang bila kamu menghapus data
-            situs / cache browser, memakai mode privat, atau ganti perangkat. Unduh backup
-            JSON secara berkala dari bagian di bawah.
+          <div className="rounded-3xl border border-sun/60 bg-sun/25 px-5 py-3.5 text-sm dark:bg-sun/10">
+            <span className="font-semibold">Hati-hati: </span>
+            data bisa hilang bila data browser dihapus atau kamu ganti perangkat. Unduh
+            cadangan secara berkala di bawah.
           </div>
         </CardContent>
       </Card>
@@ -154,20 +145,15 @@ export function PengaturanPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle>Aplikasi (PWA)</CardTitle>
+          <CardTitle>Instal aplikasi</CardTitle>
           <CardDescription>
-            CAPITALENS AI adalah Progressive Web App: bisa diinstal dan dibuka offline
-            (app shell di-cache; semua perhitungan tetap lokal).
+            Pasang di perangkatmu agar bisa dibuka seperti aplikasi biasa.
           </CardDescription>
         </CardHeader>
         <CardContent>
           <Button variant="outline" onClick={() => void handleInstall()}>
             <Download className="h-4 w-4" aria-hidden /> Instal aplikasi
           </Button>
-          <p className="mt-2 text-xs text-muted-foreground">
-            Bila tombol tidak memunculkan prompt, gunakan menu browser (“Instal aplikasi”
-            / “Tambahkan ke layar utama”).
-          </p>
         </CardContent>
       </Card>
     </PageMotion>

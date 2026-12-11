@@ -82,10 +82,11 @@ describe('assumptions loader', () => {
     }
   })
 
-  it('metadata database berisi disclaimer asumsi ilustratif', () => {
+  it('metadata berisi catatan perkiraan simulasi', () => {
     const meta = getDatabaseMeta()
     expect(meta.version).toBe('1.0.0')
     expect(meta.lastUpdated).toBe('2026-12-08')
-    expect(meta.disclaimer).toMatch(/ASUMSI ILUSTRATIF/i)
+    expect(meta.disclaimer).toMatch(/perkiraan untuk simulasi/i)
+    expect(meta.disclaimer).toMatch(/bukan jaminan hasil/i)
   })
 })

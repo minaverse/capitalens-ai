@@ -17,8 +17,8 @@ describe('Gemini (Mode B — disabled)', () => {
     const status = getGeminiStatus()
     expect(status.enabled).toBe(false)
     expect(status.reason).toBe(GEMINI_DISABLED_MESSAGE)
-    expect(status.reason).toMatch(/DINONAKTIFKAN/)
-    expect(status.reason).toMatch(/proxy server-side/)
+    expect(status.reason).toMatch(/tidak aktif/)
+    expect(status.reason).toMatch(/kunci API/i)
     expect(status.reason).toMatch(/persetujuan Karina/)
   })
 
@@ -26,7 +26,7 @@ describe('Gemini (Mode B — disabled)', () => {
     await expect(requestGeminiAnalysis('analisis portofolioku')).rejects.toThrow(
       GEMINI_DISABLED_MESSAGE,
     )
-    await expect(requestGeminiAnalysis()).rejects.toThrow(/DINONAKTIFKAN/)
+    await expect(requestGeminiAnalysis()).rejects.toThrow(/tidak aktif/)
   })
 })
 

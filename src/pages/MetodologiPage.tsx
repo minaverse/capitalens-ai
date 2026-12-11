@@ -1,109 +1,72 @@
-import { DisclaimerBanner, PageHeader, PageMotion } from '../components/finance-ui'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../components/ui/card'
+import { PageHeader, PageMotion } from '../components/finance-ui'
+import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card'
 
-const SECTIONS: { title: string; body: string[]; formula?: string }[] = [
+const SECTIONS: { title: string; body: string[] }[] = [
   {
-    title: '1. Bunga majemuk & nilai masa depan',
+    title: 'Pertumbuhan uang',
     body: [
-      'Nilai masa depan setoran awal: FV = P × (1 + r/m)^(m×t), dengan r return tahunan, m frekuensi compounding per tahun, t tenor tahun.',
-      'Nilai masa depan setoran berkala memakai anuitas DUE: setiap setoran bulanan diinvestasikan di awal bulan, lalu tumbuh selama bulan itu. FV = PMT × [((1+r)^n − 1)/r] × (1+r).',
-      'Semua perhitungan uang memakai Decimal.js agar tidak ada galat pembulatan biner.',
-    ],
-    formula: 'FV = P(1 + r/m)^(m·t)  ·  setoran bulanan di awal bulan (annuity due)',
-  },
-  {
-    title: '2. Proyeksi pertumbuhan tahunan (projectGrowth)',
-    body: [
-      'Simulasi berjalan per bulan: (1) tambah setoran bulanan, (2) pertumbuhan = saldo × return/12, (3) dividen = saldo × yield/12, (4) pajak = tarif × maks(0, pertumbuhan + dividen) — hanya atas keuntungan, tanpa kredit pajak atas kerugian, (5) biaya = saldo setelah tumbuh × fee/12.',
-      'Nilai riil = nominal ÷ (1 + inflasi)^tahun — daya beli dalam rupiah hari ini.',
-      'Kolom biaya, pajak, dividen, dan total disetor bersifat KUMULATIF sampai akhir tahun tersebut.',
-    ],
-    formula: 'Riil = Nominal ÷ (1 + inflasi)^tahun',
-  },
-  {
-    title: '3. Inflasi & return riil',
-    body: [
-      'Return riil = (1 + return nominal) ÷ (1 + inflasi) − 1. Inflasi default 3% per tahun (dapat diubah di Simulator atau Pengaturan).',
-      'Semua nilai “riil” di aplikasi memakai rumus ini — bukan sekadar nominal dikurangi inflasi.',
-    ],
-    formula: 'r_riil = (1 + r_nominal) ÷ (1 + inflasi) − 1',
-  },
-  {
-    title: '4. Deposito & pajak',
-    body: [
-      'Bunga deposito sederhana: bunga = pokok × suku bunga × (tenor/12). PPh final 20% atas bunga, dibebaskan (0%) bila saldo ≤ Rp7.500.000 (PP 131/2000).',
-      'Nilai jatuh tempo yang ditampilkan adalah NETTO setelah pajak.',
-    ],
-    formula: 'Bunga bersih = pokok × bunga × (tenor/12) × (1 − 20%)',
-  },
-  {
-    title: '5. Obligasi',
-    body: [
-      'Harga teoretis obligasi = nilai kini seluruh kupon + nilai kini pokok, didiskonto pada yield yang diminta. Bila yield > kupon, harga di bawah par (diskon); bila yield < kupon, harga di atas par (premium).',
-    ],
-    formula: 'P = Σ kupon/(1+y)^t + pokok/(1+y)^n',
-  },
-  {
-    title: '6. KPR (anuitas)',
-    body: [
-      'Cicilan bulanan anuitas: PMT = P × r ÷ (1 − (1+r)^−n), r = bunga tahunan/12. Setiap bulan: bunga = saldo × r, pokok = cicilan − bunga. Cicilan terakhir disesuaikan agar saldo akhir tepat Rp0.',
-    ],
-    formula: 'PMT = P·r ÷ (1 − (1+r)^−n)',
-  },
-  {
-    title: '7. Tujuan keuangan',
-    body: [
-      'Setoran bulanan yang dibutuhkan untuk mencapai target memakai rumus anuitas due yang sama: setoran = (target − nilai masa depan modal awal) ÷ faktor anuitas. Bila modal awal saja sudah mencapai target, setoran = Rp0.',
+      'Setoran bulanan masuk di awal bulan, lalu ikut tumbuh bersama saldo. Keuntungan tahun sebelumnya ikut menghasilkan keuntungan lagi (bunga berbunga).',
     ],
   },
   {
-    title: '8. FIRE & penghasilan pasif',
+    title: 'Daya beli (inflasi)',
     body: [
-      'FIRE number = pengeluaran tahunan ÷ tingkat penarikan (default 4% → 25× pengeluaran tahunan). Aturan 4% adalah patokan umum, BUKAN jaminan.',
-      'Waktu menuju FIRE dihitung bulan demi bulan dengan setoran di awal bulan. Penghasilan pasif = pokok × yield asumsi (dividen + kupon + bunga + sewa bersih, sebelum pajak per aset).',
-    ],
-    formula: 'FIRE number = pengeluaran tahunan ÷ 4%',
-  },
-  {
-    title: '9. Backtest',
-    body: [
-      'Backtest memakai return BULANAN (standar CAPITALENS). Kurva ekuitas dibangun tanpa lookahead. Total return, CAGR tahunan, max drawdown, dan volatilitas tahunan (simpangan baku return bulanan × √12) dihitung dari deret tersebut.',
-      'Label: Historis (backtest) — hasil masa lalu bukan jaminan hasil masa depan.',
+      'Nilai akhir juga ditampilkan dalam daya beli hari ini: nilai akhir dibagi kenaikan harga selama masa investasi. Jadi kamu bisa melihat uangmu benar-benar bertambah atau hanya mengikuti harga.',
     ],
   },
   {
-    title: '10. Monte Carlo (GBM)',
+    title: 'Biaya dan pajak',
     body: [
-      'Model Geometric Brownian Motion dengan langkah bulanan: S(t+dt) = S(t) × exp((μ − σ²/2)·dt + σ·√dt·Z), Z ~ Normal(0,1). Setoran bulanan ditambahkan di awal bulan.',
-      'RNG memakai mulberry32 + Box-Muller dengan seed tetap (42) — setiap run dapat direproduksi persis. Hasil ditampilkan sebagai persentil p10/p25/p50/p75/p90.',
+      'Biaya dihitung dari saldo setiap bulan. Pajak hanya dihitung dari keuntungan, bukan dari modalmu.',
+      'Deposito: pajak bunga 20%, bebas pajak bila saldo tidak lebih dari Rp7.500.000.',
     ],
-    formula: 'S(t+dt) = S(t) · exp((μ − σ²/2)·dt + σ·√dt·Z)',
   },
   {
-    title: '11. Properti',
+    title: 'Obligasi dan KPR',
     body: [
-      'Nilai properti tahun ke-y = harga × (1 + apresiasi)^y. Sewa tahun ke-y dihitung dari nilai awal tahun itu × rental yield. Arus kas bersih = sewa − biaya tahunan.',
-      'Tidak ada feed harga properti live — apresiasi adalah asumsi pengguna.',
+      'Harga obligasi adalah perkiraan dari bunga kupon dan pokok yang akan diterima. Bila imbal hasil yang diminta lebih besar dari kupon, harganya di bawah nilai nominal.',
+      'Cicilan KPR tetap setiap bulan: awalnya lebih banyak untuk bunga, lama-lama lebih banyak untuk pokok.',
+    ],
+  },
+  {
+    title: 'Target dana dan pensiun',
+    body: [
+      'Setoran bulanan dihitung agar target tercapai pada waktunya, dengan perkiraan imbal hasil yang kamu pilih.',
+      'Target dana pensiun adalah dana yang perlu terkumpul agar pengeluaran tahunanmu tertutup dari hasil investasi. Angka 4% per tahun adalah patokan umum, bukan jaminan.',
+    ],
+  },
+  {
+    title: 'Simulasi banyak skenario',
+    body: [
+      'Komputer mencoba ribuan kemungkinan naik-turun pasar, lalu menampilkan hasil buruk, tengah, dan baik. Ini gambaran rentang hasil, bukan ramalan.',
+    ],
+  },
+  {
+    title: 'Data harga lama',
+    body: [
+      'Bila kamu memasukkan data harga lama, hasilnya dihitung dari data itu. Hasil masa lalu tidak menjamin hasil ke depan.',
+    ],
+  },
+  {
+    title: 'Properti',
+    body: [
+      'Nilai properti dan sewa memakai perkiraan yang kamu masukkan sendiri. Tidak ada data harga properti langsung.',
     ],
   },
 ]
 
 const LABELS = [
   {
-    label: 'Simulasi (asumsi)',
-    desc: 'Angka dihitung dari asumsi yang dipilih pengguna (return, inflasi, biaya, pajak). Bukan data historis, bukan jaminan.',
+    label: 'Simulasi',
+    desc: 'Angka dari perkiraan yang kamu pilih. Bukan jaminan hasil.',
   },
   {
-    label: 'Ilustrasi',
-    desc: 'Contoh perhitungan edukasi dengan angka contoh (mis. proyeksi contoh di Dashboard).',
+    label: 'Contoh',
+    desc: 'Angka contoh untuk mencoba, seperti contoh di halaman utama.',
   },
   {
-    label: 'Historis (backtest)',
-    desc: 'Dihitung dari deret harga yang diimpor/disediakan pengguna. Hasil masa lalu bukan jaminan hasil masa depan.',
-  },
-  {
-    label: 'Proyeksi probabilistik',
-    desc: 'Distribusi hasil Monte Carlo (p10–p90) dari ribuan skenario acak dengan seed tetap.',
+    label: 'Data lama',
+    desc: 'Dihitung dari data harga yang kamu masukkan. Hasil masa lalu bukan jaminan.',
   },
 ]
 
@@ -111,17 +74,13 @@ export function MetodologiPage() {
   return (
     <PageMotion>
       <PageHeader
-        title="Metodologi"
-        description="Rumus, asumsi, dan sumber yang dipakai setiap perhitungan — transparan dan bisa diverifikasi. Semua perhitungan berjalan lokal di perangkatmu."
+        title="Cara Hitung"
+        description="Cara angka-angka di aplikasi ini dihitung, dengan bahasa sederhana."
       />
-      <DisclaimerBanner />
 
       <Card>
         <CardHeader>
-          <CardTitle>Aturan pelabelan angka</CardTitle>
-          <CardDescription>
-            Setiap angka di CAPITALENS AI harus dibaca bersama labelnya.
-          </CardDescription>
+          <CardTitle>Arti label angka</CardTitle>
         </CardHeader>
         <CardContent>
           <ul className="space-y-3">
@@ -141,9 +100,6 @@ export function MetodologiPage() {
             <CardTitle className="text-base">{s.title}</CardTitle>
           </CardHeader>
           <CardContent className="space-y-2">
-            {s.formula ? (
-              <p className="rounded-lg bg-muted px-3 py-2 font-mono text-sm">{s.formula}</p>
-            ) : null}
             {s.body.map((p) => (
               <p key={p.slice(0, 40)} className="text-sm text-muted-foreground">
                 {p}
@@ -159,16 +115,9 @@ export function MetodologiPage() {
         </CardHeader>
         <CardContent className="space-y-2 text-sm text-muted-foreground">
           <p>
-            CAPITALENS AI adalah alat simulasi dan edukasi finansial, bukan penasihat
-            investasi dan bukan saran atau rekomendasi untuk membeli atau menjual produk
-            keuangan apa pun.
-          </p>
-          <p>
-            Return, inflasi, biaya, dan pajak yang dipakai adalah asumsi — sebagian
-            ilustratif dari basis data lokal, sebagian diisi pengguna sendiri. Hasil nyata
-            dapat berbeda secara signifikan, termasuk kemungkinan kerugian. Selalu verifikasi
-            angka dengan sumber resmi (prospektus, bank, manajer investasi) sebelum mengambil
-            keputusan keuangan.
+            Ini alat simulasi, bukan saran investasi. Semua angka berdasarkan perkiraan —
+            hasil nyata bisa berbeda, termasuk rugi. Periksa angka resmi produknya sebelum
+            memutuskan.
           </p>
         </CardContent>
       </Card>

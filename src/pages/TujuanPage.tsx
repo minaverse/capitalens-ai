@@ -5,7 +5,7 @@ import type { Goal } from '../lib/storage/types'
 import { ProjectionChart } from '../components/ProjectionChart'
 import { DisclaimerBanner, NumberField, PageHeader, PageMotion, StatCard } from '../components/finance-ui'
 import { Button } from '../components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../components/ui/card'
+import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card'
 import { Input } from '../components/ui/input'
 import { Label } from '../components/ui/label'
 
@@ -74,17 +74,13 @@ export function TujuanPage() {
     <PageMotion>
       <PageHeader
         title="Tujuan Keuangan"
-        description="Tetapkan tujuan — dana pendidikan, DP rumah, dana pensiun — hitung setoran bulanan yang dibutuhkan, dan lacak progresnya dari waktu ke waktu."
+        description="Hitung setoran bulanan untuk mencapai target danamu."
       />
       <DisclaimerBanner />
 
       <Card>
         <CardHeader>
           <CardTitle>Perencana tujuan</CardTitle>
-          <CardDescription>
-            Setoran bulanan dihitung dengan asumsi imbal hasil tetap (annuity due — setoran
-            di awal bulan). Angka ini adalah ilustrasi, bukan janji.
-          </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="space-y-1.5">
@@ -99,20 +95,20 @@ export function TujuanPage() {
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <NumberField id="goalTarget" label="Target dana (Rp)" value={target} onChange={setTarget} min={0} prefix="Rp" />
             <NumberField id="goalYears" label="Jangka waktu (tahun)" value={years} onChange={setYears} min={1} max={40} />
-            <NumberField id="goalRate" label="Imbal hasil asumsi (% per tahun)" value={ratePct} onChange={setRatePct} step={0.5} />
+            <NumberField id="goalRate" label="Perkiraan imbal hasil (% per tahun)" value={ratePct} onChange={setRatePct} step={0.5} />
             <NumberField id="goalInitial" label="Dana yang sudah terkumpul (Rp)" value={initial} onChange={setInitial} min={0} prefix="Rp" />
           </div>
           <div className="grid gap-4 sm:grid-cols-3">
             <StatCard label="Setoran bulanan yang dibutuhkan" value={formatIDR(required)} hint={`${formatPct(ratePct / 100)}/thn selama ${safeYears} tahun`} accent />
             <StatCard label="Target dana" value={formatIDR(target)} />
-            <StatCard label="Kekurangan saat ini" value={formatIDR(Math.max(0, target - initial))} hint="Sebelum pertumbuhan investasi" />
+            <StatCard label="Kekurangan saat ini" value={formatIDR(Math.max(0, target - initial))}  />
           </div>
           {points.length > 0 ? (
             <ProjectionChart
-              title="Proyeksi vs target"
+              title="Dana terkumpul vs target"
               xLabels={points.map((p) => `Tahun ${p.year}`)}
               series={[
-                { name: 'Proyeksi dana', data: points.map((p) => p.nominal), area: true },
+                { name: 'Perkiraan dana', data: points.map((p) => p.nominal), area: true },
                 { name: 'Target', data: points.map(() => target), dashed: true },
                 { name: 'Total disetor', data: points.map((p) => p.invested), dashed: true },
               ]}
@@ -134,10 +130,6 @@ export function TujuanPage() {
         <Card>
           <CardHeader>
             <CardTitle>Tujuan tersimpan</CardTitle>
-            <CardDescription>
-              Progres = dana terkumpul ÷ target. Perbarui dana terkumpul lewat Simulator
-              atau dengan menyimpan ulang tujuan.
-            </CardDescription>
           </CardHeader>
           <CardContent>
             <ul className="space-y-4">
@@ -153,8 +145,8 @@ export function TujuanPage() {
                         {g.targetDate ? ` · target ${g.targetDate}` : ''}
                       </span>
                     </div>
-                    <div className="h-2 overflow-hidden rounded-full bg-muted">
-                      <div className="h-full bg-accent" style={{ width: `${pct}%` }} />
+                    <div className="h-2.5 overflow-hidden rounded-full bg-secondary">
+                      <div className="h-full rounded-full bg-sun" style={{ width: `${pct}%` }} />
                     </div>
                   </li>
                 )
@@ -164,7 +156,7 @@ export function TujuanPage() {
         </Card>
       ) : (
         <p className="text-sm text-muted-foreground">
-          Belum ada tujuan tersimpan. Simpan tujuan pertamamu di atas.
+          Belum ada tujuan tersimpan.
         </p>
       )}
     </PageMotion>

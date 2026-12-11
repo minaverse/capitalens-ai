@@ -19,9 +19,7 @@ import { formatIDR, formatPct, goalRequiredMonthly } from '../finance'
 import type { Insight, InsightInput } from './types'
 
 /** Penanda wajib di akhir setiap body wawasan. */
-export const RULE_BASED_FOOTER =
-  'Analisis berbasis aturan (rule-based), bukan AI generatif — ' +
-  'bersifat edukasi, bukan saran finansial personal, dan bukan jaminan hasil.'
+export const RULE_BASED_FOOTER = ''
 
 /** Ambang aturan (didokumentasikan agar mudah diaudit). */
 const FEE_SHARE_WARNING = 0.2 // biaya > 20% dari total keuntungan -> peringatan
@@ -35,7 +33,7 @@ const LONG_HORIZON_YEARS = 10 // horizon >= 10 tahun = jangka panjang
 const HIGH_RETURN = 0.12 // return >= 12%/tahun = tinggi (butuh risiko sepadan)
 
 function withFooter(text: string): string {
-  return `${text} ${RULE_BASED_FOOTER}`
+  return text
 }
 
 function clampRiskLevel(riskLevel: number): number {
@@ -58,10 +56,10 @@ export function generateInsights(input: InsightInput): Insight[] {
       {
         id: 'no-projection',
         severity: 'info',
-        category: 'proyeksi',
-        title: 'Belum ada proyeksi untuk dianalisis',
+        category: 'hasil',
+        title: 'Belum ada simulasi',
         body: withFooter(
-          `Belum ada data proyeksi untuk ${assetName}. Jalankan simulasi terlebih dahulu agar mesin aturan dapat menganalisis angka-angkanya.`,
+          `Jalankan simulasi ${assetName} dulu untuk melihat catatannya.`,
         ),
       },
     ]
@@ -83,12 +81,12 @@ export function generateInsights(input: InsightInput): Insight[] {
   insights.push({
     id: 'summary',
     severity: gain >= 0 ? 'success' : 'warning',
-    category: 'proyeksi',
-    title: `Proyeksi ${assetName} selama ${years} tahun`,
+    category: 'hasil',
+    title: `${assetName} selama ${years} tahun`,
     body: withFooter(
       gain >= 0
-        ? `Dari total setoran ${formatIDR(invested)}, simulasi memproyeksikan nilai akhir ${formatIDR(nominal)} — keuntungan ${formatIDR(gain)} (${formatPct(invested > 0 ? gain / invested : 0)} dari setoran). Nilai ini memakai asumsi return ${formatPct(annualRate)} per tahun dan BUKAN ramalan: hasil nyata bisa lebih rendah atau lebih tinggi.`
-        : `Dari total setoran ${formatIDR(invested)}, simulasi memproyeksikan nilai akhir ${formatIDR(nominal)} — di bawah total setoran sebesar ${formatIDR(-gain)}. Dengan asumsi return ${formatPct(annualRate)} per tahun, proyeksi ini menunjukkan modal bisa menyusut; periksa kembali asumsi return, biaya, dan jangka waktunya.`,
+        ? `Dari total setoran ${formatIDR(invested)}, nilai akhirnya diperkirakan ${formatIDR(nominal)} — untung ${formatIDR(gain)}. Ini perkiraan, hasil nyata bisa berbeda.`
+        : `Dari total setoran ${formatIDR(invested)}, nilai akhirnya hanya ${formatIDR(nominal)} — uangmu menyusut ${formatIDR(-gain)}. Coba periksa lagi perkiraan imbal hasil dan biayanya.`,
     ),
     metric: formatIDR(nominal),
   })
@@ -100,9 +98,9 @@ export function generateInsights(input: InsightInput): Insight[] {
         id: 'inflation',
         severity: 'alert',
         category: 'inflasi',
-        title: 'Daya beli justru menurun setelah inflasi',
+        title: 'Daya beli menurun',
         body: withFooter(
-          `Nilai nominal akhir ${formatIDR(nominal)} terlihat tumbuh, tetapi setelah dikoreksi inflasi ${formatPct(inflationRate)} per tahun, nilai riilnya hanya ${formatIDR(real)} — ${realGain === 0 ? 'sama dengan' : 'di bawah'} total setoran ${formatIDR(invested)}. Artinya daya beli uangmu tidak bertambah meski nominalnya naik; return ${formatPct(annualRate)} per tahun belum mengalahkan inflasi.`,
+          `Nilai akhirnya ${formatIDR(nominal)}, tetapi daya belinya hanya ${formatIDR(real)} — di bawah total setoran. Imbal hasilnya belum mengalahkan inflasi.`,
         ),
         metric: `-${formatIDR(inflationGap)}`,
       })
@@ -111,9 +109,9 @@ export function generateInsights(input: InsightInput): Insight[] {
         id: 'inflation',
         severity: 'warning',
         category: 'inflasi',
-        title: 'Keuntungan riil tipis setelah inflasi',
+        title: 'Untungnya tipis setelah inflasi',
         body: withFooter(
-          `Inflasi ${formatPct(inflationRate)} per tahun menggerus ${formatIDR(inflationGap)} dari nilai nominal akhir. Keuntungan riil (daya beli) hanya ${formatIDR(realGain)}, yaitu ${formatPct(invested > 0 ? realGain / invested : 0)} dari total setoran. Bandingkan selalu nilai riil, bukan hanya nominal, saat menilai hasil investasi.`,
+          `Inflasi mengurangi ${formatIDR(inflationGap)} dari nilai akhir. Untung sebenarnya (daya beli) hanya ${formatIDR(realGain)}.`,
         ),
         metric: formatIDR(realGain),
       })
@@ -122,9 +120,9 @@ export function generateInsights(input: InsightInput): Insight[] {
         id: 'inflation',
         severity: 'info',
         category: 'inflasi',
-        title: 'Return masih di atas inflasi',
+        title: 'Imbal hasil di atas inflasi',
         body: withFooter(
-          `Setelah dikoreksi inflasi ${formatPct(inflationRate)} per tahun, nilai riil akhir ${formatIDR(real)} tetap di atas total setoran ${formatIDR(invested)} — keuntungan riil ${formatIDR(realGain)}. Inflasi menggerus ${formatIDR(inflationGap)} dari nilai nominal, jadi tetap pantau inflasi dari waktu ke waktu.`,
+          `Daya beli akhirnya ${formatIDR(real)}, masih di atas total setoran — untung sebenarnya ${formatIDR(realGain)}.`,
         ),
         metric: formatIDR(realGain),
       })
@@ -141,7 +139,7 @@ export function generateInsights(input: InsightInput): Insight[] {
         category: 'biaya',
         title: 'Biaya memakan sebagian besar keuntungan',
         body: withFooter(
-          `Total biaya yang dibayar selama ${years} tahun mencapai ${formatIDR(last.feesPaid)}, yaitu sekitar ${formatPct(feeShare)} dari keuntungan ${formatIDR(gain)}. Biaya tahunan ${formatPct(params.annualFeeRate ?? 0)} terlihat kecil per tahun, tetapi efeknya berlipat sepanjang waktu — bandingkan biaya antar produk sejenis sebelum memilih.`,
+          `Total biaya ${formatIDR(last.feesPaid)}, sekitar ${formatPct(feeShare)} dari keuntungan. Bandingkan biaya produk lain sebelum memilih.`,
         ),
         metric: formatIDR(last.feesPaid),
       })
@@ -150,9 +148,9 @@ export function generateInsights(input: InsightInput): Insight[] {
         id: 'fees',
         severity: 'warning',
         category: 'biaya',
-        title: 'Biaya cukup besar dibanding keuntungan',
+        title: 'Biaya cukup besar',
         body: withFooter(
-          `Total biaya selama ${years} tahun mencapai ${formatIDR(last.feesPaid)}, sekitar ${formatPct(feeShare)} dari keuntungan ${formatIDR(gain)}. Biaya tahunan ${formatPct(params.annualFeeRate ?? 0)} terasa ringan per tahun, tetapi terakumulasi menjadi jumlah yang berarti — layak dibandingkan dengan alternatif berbiaya lebih rendah.`,
+          `Total biaya ${formatIDR(last.feesPaid)}, sekitar ${formatPct(feeShare)} dari keuntungan. Coba bandingkan dengan produk berbiaya lebih rendah.`,
         ),
         metric: formatIDR(last.feesPaid),
       })
@@ -163,7 +161,7 @@ export function generateInsights(input: InsightInput): Insight[] {
         category: 'biaya',
         title: 'Biaya relatif ringan',
         body: withFooter(
-          `Total biaya selama ${years} tahun adalah ${formatIDR(last.feesPaid)}, sekitar ${formatPct(feeShare)} dari keuntungan ${formatIDR(gain)}. Pada level ini biaya tidak banyak menggerus hasil, tetapi tetap layak ditinjau berkala karena biaya bisa berubah.`,
+          `Total biaya ${formatIDR(last.feesPaid)}, sekitar ${formatPct(feeShare)} dari keuntungan — tidak banyak mengurangi hasil.`,
         ),
         metric: formatIDR(last.feesPaid),
       })
@@ -173,9 +171,9 @@ export function generateInsights(input: InsightInput): Insight[] {
       id: 'fees',
       severity: 'info',
       category: 'biaya',
-      title: 'Tidak ada biaya dalam simulasi ini',
+      title: 'Tidak ada biaya',
       body: withFooter(
-        'Simulasi ini memakai biaya tahunan 0%, jadi tidak ada biaya yang menggerus hasil. Di produk nyata, periksa biaya manajemen, biaya transaksi, dan biaya lain yang mungkin belum masuk simulasi.',
+        'Simulasi ini tanpa biaya. Di produk nyata, periksa biaya yang mungkin belum terhitung.',
       ),
     })
   }
@@ -188,9 +186,9 @@ export function generateInsights(input: InsightInput): Insight[] {
         id: 'tax',
         severity: 'warning',
         category: 'pajak',
-        title: 'Pajak mengambil porsi besar dari keuntungan',
+        title: 'Pajaknya besar',
         body: withFooter(
-          `Total pajak atas keuntungan selama ${years} tahun mencapai ${formatIDR(last.taxPaid)}, sekitar ${formatPct(taxShare)} dari keuntungan ${formatIDR(gain)} (tarif pajak ${formatPct(params.taxRate ?? 0)} atas keuntungan). Ketentuan pajak bisa berbeda antar instrumen dan berubah mengikuti aturan yang berlaku — angka ini hanya ilustrasi berdasarkan tarif yang kamu masukkan.`,
+          `Total pajak ${formatIDR(last.taxPaid)}, sekitar ${formatPct(taxShare)} dari keuntungan. Aturan pajak tiap produk bisa berbeda.`,
         ),
         metric: formatIDR(last.taxPaid),
       })
@@ -199,9 +197,9 @@ export function generateInsights(input: InsightInput): Insight[] {
         id: 'tax',
         severity: 'info',
         category: 'pajak',
-        title: 'Pajak atas keuntungan tercatat',
+        title: 'Pajak keuntungan',
         body: withFooter(
-          `Total pajak atas keuntungan selama ${years} tahun adalah ${formatIDR(last.taxPaid)}, sekitar ${formatPct(taxShare)} dari keuntungan ${formatIDR(gain)} (tarif ${formatPct(params.taxRate ?? 0)}). Pajak dihitung dari keuntungan saja dalam simulasi ini; ketentuan nyata bisa berbeda antar instrumen.`,
+          `Total pajak ${formatIDR(last.taxPaid)}, sekitar ${formatPct(taxShare)} dari keuntungan.`,
         ),
         metric: formatIDR(last.taxPaid),
       })
@@ -226,9 +224,9 @@ export function generateInsights(input: InsightInput): Insight[] {
         id: 'goal-gap',
         severity: 'warning',
         category: 'tujuan',
-        title: 'Proyeksi belum mencapai target dana',
+        title: 'Belum mencapai target',
         body: withFooter(
-          `Target ${formatIDR(goalTarget)} belum tercapai: proyeksi akhir ${formatIDR(nominal)}, masih kurang ${formatIDR(shortfall)}. Dengan asumsi return ${formatPct(annualRate)} per tahun, setoran bulanan perlu sekitar ${formatIDR(requiredMonthly)} (tambahan ${formatIDR(extraMonthly)} dari setoran saat ini ${formatIDR(params.monthlyContribution)}) — atau target bisa dicapai dengan memperpanjang jangka waktu atau menyesuaikan targetnya.`,
+          `Target ${formatIDR(goalTarget)} belum tercapai, masih kurang ${formatIDR(shortfall)}. Setoran bulanan perlu sekitar ${formatIDR(requiredMonthly)} (tambah ${formatIDR(extraMonthly)}), atau perpanjang waktunya.`,
         ),
         metric: `-${formatIDR(shortfall)}`,
       })
@@ -237,9 +235,9 @@ export function generateInsights(input: InsightInput): Insight[] {
         id: 'goal-gap',
         severity: 'success',
         category: 'tujuan',
-        title: 'Target dana tercapai dalam simulasi',
+        title: 'Target tercapai',
         body: withFooter(
-          `Proyeksi akhir ${formatIDR(nominal)} mencapai target ${formatIDR(goalTarget)} dengan selisih ${formatIDR(-shortfall)}. Ingat, ini hasil simulasi berdasarkan asumsi — hasil nyata tetap bisa berbeda.`,
+          `Nilai akhir ${formatIDR(nominal)} mencapai target ${formatIDR(goalTarget)}. Hasil nyata bisa berbeda.`,
         ),
         metric: formatIDR(nominal),
       })
@@ -252,9 +250,9 @@ export function generateInsights(input: InsightInput): Insight[] {
       id: 'risk-return',
       severity: 'warning',
       category: 'risiko',
-      title: 'Risiko tinggi, return asumsi justru rendah',
+      title: 'Risiko tinggi, imbal hasil rendah',
       body: withFooter(
-        `Profil risikomu ${riskLevel}/5 (agresif), tetapi asumsi return hanya ${formatPct(annualRate)} per tahun. Umumnya return yang lebih tinggi menuntut risiko yang lebih tinggi — dan sebaliknya, mengambil risiko tinggi tanpa return yang sepadan kurang seimbang. Periksa apakah asumsi return sudah sesuai dengan karakter aset ${assetName}.`,
+        `Risikonya ${riskLevel}/5, tetapi perkiraan imbal hasil hanya ${formatPct(annualRate)} per tahun — kurang sepadan dengan risikonya.`,
       ),
       metric: formatPct(annualRate),
     })
@@ -263,9 +261,9 @@ export function generateInsights(input: InsightInput): Insight[] {
       id: 'risk-return',
       severity: 'info',
       category: 'risiko',
-      title: 'Return tinggi sejalan dengan risiko tinggi',
+      title: 'Imbal hasil tinggi, risiko juga tinggi',
       body: withFooter(
-        `Asumsi return ${formatPct(annualRate)} per tahun tergolong tinggi dan profil risikomu ${riskLevel}/5 (agresif). Return setinggi ini biasanya datang bersama fluktuasi yang besar — nilainya bisa turun tajam di tahun-tahun tertentu meski rata-rata jangka panjangnya sesuai asumsi.`,
+        `Imbal hasil ${formatPct(annualRate)} per tahun itu tinggi, dan risikonya juga ${riskLevel}/5. Nilainya bisa turun tajam di tahun tertentu.`,
       ),
       metric: formatPct(annualRate),
     })
@@ -274,9 +272,9 @@ export function generateInsights(input: InsightInput): Insight[] {
       id: 'risk-return',
       severity: 'info',
       category: 'risiko',
-      title: 'Profil konservatif dengan return rendah',
+      title: 'Risiko rendah, imbal hasil rendah',
       body: withFooter(
-        `Profil risikomu ${riskLevel}/5 (konservatif) dan asumsi return ${formatPct(annualRate)} per tahun tergolong rendah. Itu wajar untuk aset yang stabil, tetapi perhatikan juga aturan inflasi di atas: return rendah lebih rentan tergerus inflasi dalam jangka panjang.`,
+        `Risikonya ${riskLevel}/5 dan imbal hasilnya ${formatPct(annualRate)} per tahun. Wajar untuk aset stabil, tetapi mudah tergerus inflasi.`,
       ),
       metric: formatPct(annualRate),
     })
@@ -287,10 +285,10 @@ export function generateInsights(input: InsightInput): Insight[] {
     insights.push({
       id: 'horizon',
       severity: 'warning',
-      category: 'jangka-waktu',
-      title: 'Jangka waktu pendek untuk aset berisiko',
+      category: 'jangka waktu',
+      title: 'Waktunya pendek untuk aset berisiko',
       body: withFooter(
-        `Jangka waktu hanya ${years} tahun, sedangkan profil risikomu ${riskLevel}/5. Aset dengan fluktuasi besar butuh waktu lebih panjang agar punya kesempatan pulih setelah penurunan. Untuk kebutuhan dana dalam ${years} tahun ke depan, umumnya aset yang lebih stabil lebih cocok — ini pertimbangan umum, bukan rekomendasi untuk aset tertentu.`,
+        `Waktunya hanya ${years} tahun, sedangkan risikonya ${riskLevel}/5. Aset yang naik-turun besar butuh waktu lebih lama untuk pulih setelah turun.`,
       ),
       metric: `${years} tahun`,
     })
@@ -298,10 +296,10 @@ export function generateInsights(input: InsightInput): Insight[] {
     insights.push({
       id: 'horizon',
       severity: 'info',
-      category: 'jangka-waktu',
-      title: 'Jangka panjang memberi ruang bagi compounding',
+      category: 'jangka waktu',
+      title: 'Waktu panjang membantu uang tumbuh',
       body: withFooter(
-        `Jangka waktu ${years} tahun memberi waktu bagi bunga berbunga (compounding) untuk bekerja dan bagi fluktuasi jangka pendek untuk merata. Meski begitu, asumsi return ${formatPct(annualRate)} per tahun tetap perlu ditinjau berkala karena kondisi pasar berubah.`,
+        `Waktu ${years} tahun memberi ruang bagi bunga berbunga untuk bekerja.`,
       ),
       metric: `${years} tahun`,
     })
@@ -313,20 +311,20 @@ export function generateInsights(input: InsightInput): Insight[] {
     insights.push({
       id: 'liquidity',
       severity: 'info',
-      category: 'likuiditas',
-      title: 'Siapkan dana darurat terpisah dari investasi ini',
+      category: 'dana darurat',
+      title: 'Siapkan dana darurat terpisah',
       body: withFooter(
-        `Dengan profil risiko ${riskLevel}/5, nilai ${assetName} bisa berfluktuasi tajam dan tidak selalu mudah dicairkan pada harga yang diinginkan saat mendesak. Karena itu dana darurat sebaiknya disimpan terpisah di tempat yang mudah diakses dan stabil, agar kamu tidak terpaksa menjual investasi ini di saat nilainya sedang turun.`,
+        `Nilai ${assetName} bisa turun tajam. Simpan dana darurat terpisah agar tidak terpaksa menjual saat harga turun.`,
       ),
     })
   } else if (scenario === 'pessimistic') {
     insights.push({
       id: 'liquidity',
       severity: 'info',
-      category: 'likuiditas',
-      title: 'Dalam skenario pesimis, likuiditas makin penting',
+      category: 'dana darurat',
+      title: 'Siapkan dana cadangan',
       body: withFooter(
-        'Skenario pesimis menggambarkan kondisi pasar yang sulit, saat harga aset bisa turun dan menjual menjadi kurang menguntungkan. Memiliki cadangan dana yang mudah diakses membantu melewati periode seperti itu tanpa harus menjual investasi di harga rendah.',
+        'Saat pasar sulit, dana cadangan yang mudah diambil membantumu tidak menjual investasi di harga rendah.',
       ),
     })
   }
@@ -336,30 +334,30 @@ export function generateInsights(input: InsightInput): Insight[] {
     insights.push({
       id: 'scenario',
       severity: 'warning',
-      category: 'skenario',
-      title: 'Skenario pesimis: hasil memakai asumsi konservatif',
+      category: 'perkiraan',
+      title: 'Ini perkiraan rendah',
       body: withFooter(
-        `Proyeksi ini memakai skenario pesimis — asumsi return lebih rendah dari skenario dasar. Gunakan angka ini sebagai gambaran "jika keadaan kurang baik", lalu bandingkan dengan skenario dasar dan optimis untuk melihat rentang kemungkinan hasil.`,
+        'Angka ini memakai perkiraan imbal hasil yang rendah. Bandingkan juga dengan perkiraan sedang dan tinggi.',
       ),
     })
   } else if (scenario === 'optimistic') {
     insights.push({
       id: 'scenario',
       severity: 'info',
-      category: 'skenario',
-      title: 'Skenario optimis: hasil bisa lebih rendah dari ini',
+      category: 'perkiraan',
+      title: 'Ini perkiraan tinggi',
       body: withFooter(
-        'Proyeksi ini memakai skenario optimis — asumsi return lebih tinggi dari skenario dasar. Hasil nyata bisa lebih rendah, jadi jangan jadikan angka optimis sebagai satu-satunya patokan perencanaan.',
+        'Angka ini memakai perkiraan imbal hasil yang tinggi. Hasil nyata bisa lebih rendah.',
       ),
     })
   } else if (scenario === 'base') {
     insights.push({
       id: 'scenario',
       severity: 'info',
-      category: 'skenario',
-      title: 'Skenario dasar: hasil di tengah rentang asumsi',
+      category: 'perkiraan',
+      title: 'Ini perkiraan sedang',
       body: withFooter(
-        'Proyeksi ini memakai skenario dasar. Coba juga skenario pesimis dan optimis untuk melihat seberapa sensitif hasil terhadap perubahan asumsi return.',
+        'Coba juga perkiraan rendah dan tinggi untuk melihat rentang hasilnya.',
       ),
     })
   }
@@ -368,10 +366,10 @@ export function generateInsights(input: InsightInput): Insight[] {
   insights.push({
     id: 'diversification',
     severity: 'info',
-    category: 'diversifikasi',
-    title: 'Diversifikasi: jangan bertumpu pada satu aset saja',
+    category: 'penyebaran dana',
+    title: 'Jangan taruh semua di satu tempat',
     body: withFooter(
-      `Simulasi ini hanya memproyeksikan satu aset (${assetName}) dengan satu asumsi return. Dalam praktik umum, menyebar dana ke beberapa jenis aset yang berbeda karakter dapat mengurangi dampak jika satu aset berkinerja buruk — tetapi diversifikasi tidak menghilangkan risiko dan tidak menjamin keuntungan.`,
+      `Simulasi ini hanya satu aset (${assetName}). Menyebar dana ke beberapa jenis investasi bisa mengurangi dampak bila satu sedang buruk, tetapi tidak menghilangkan risiko.`,
     ),
   })
 
@@ -384,8 +382,8 @@ export function generateInsights(input: InsightInput): Insight[] {
       title: `Dividen tercatat ${formatIDR(last.dividends)}`,
       body: withFooter(
         params.reinvestDividends === false
-          ? `Total dividen ${formatIDR(last.dividends)} dibayarkan keluar (tidak diinvestasikan kembali) dalam simulasi ini. Dividen yang diterima bisa menambah arus kas, tetapi tidak ikut compounding.`
-          : `Total dividen ${formatIDR(last.dividends)} diinvestasikan kembali dalam simulasi ini, sehingga ikut menambah pertumbuhan nilai lewat compounding. Perlakuan pajak atas dividen mengikuti tarif pajak yang kamu masukkan.`,
+          ? `Dividen ${formatIDR(last.dividends)} dibayarkan keluar, tidak diinvestasikan lagi.`
+          : `Dividen ${formatIDR(last.dividends)} diinvestasikan lagi, jadi ikut membantu uangmu tumbuh.`,
       ),
       metric: formatIDR(last.dividends),
     })

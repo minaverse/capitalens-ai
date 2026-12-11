@@ -70,7 +70,7 @@ export async function getOllamaStatus(
     if (!res.ok) {
       return {
         reachable: false,
-        error: `Server Ollama menjawab HTTP ${res.status}.`,
+        error: `Ollama menjawab dengan error (${res.status}).`,
       }
     }
     const data: unknown = await res.json()
@@ -83,12 +83,10 @@ export async function getOllamaStatus(
             .filter(Boolean) as string[])
         : []
     return { reachable: true, models }
-  } catch (err) {
-    const message =
-      err instanceof Error ? err.message : 'Tidak dapat terhubung ke Ollama.'
+  } catch {
     return {
       reachable: false,
-      error: `Tidak dapat terhubung ke ${base}: ${message}`,
+      error: 'Tidak dapat terhubung ke Ollama.',
     }
   } finally {
     cancel()

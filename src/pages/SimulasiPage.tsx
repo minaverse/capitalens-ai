@@ -62,7 +62,7 @@ export function SimulasiPage() {
     <PageMotion>
       <PageHeader
         title="Simulasi Tersimpan"
-        description="Semua simulasi investasi yang kamu simpan di perangkat ini. Muat kembali ke Simulator, lihat detailnya, atau kelola data lokalmu."
+        description="Simulasi yang kamu simpan di perangkat ini."
       />
       {status ? (
         <p className="text-sm" role="status">
@@ -78,8 +78,7 @@ export function SimulasiPage() {
               Belum ada simulasi tersimpan
             </CardTitle>
             <CardDescription>
-              Buat simulasi di halaman Simulator Investasi lalu tekan “Simpan simulasi” —
-              simulasi akan muncul di sini.
+Buat simulasi di Simulator, lalu tekan “Simpan simulasi”.
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -97,7 +96,7 @@ export function SimulasiPage() {
                 {sims.map((s) => (
                   <li
                     key={s.id}
-                    className={`rounded-lg border p-3 ${selectedId === s.id ? 'border-primary bg-primary/5' : ''}`}
+                    className={`rounded-3xl border p-4 ${selectedId === s.id ? 'border-charcoal bg-sun/20 dark:border-sun dark:bg-sun/10' : ''}`}
                   >
                     <button
                       type="button"
@@ -117,7 +116,7 @@ export function SimulasiPage() {
                     </button>
                     <span className="mt-2 flex gap-2">
                       <Button size="sm" variant="outline" onClick={() => handleLoad(s)}>
-                        Muat di Simulator
+                        Buka di Simulator
                       </Button>
                       <Button
                         size="sm"
@@ -136,30 +135,27 @@ export function SimulasiPage() {
           <Card>
             <CardHeader>
               <CardTitle>Detail simulasi</CardTitle>
-              <CardDescription>
-                Parameter &amp; hasil yang tersimpan (apa adanya dari IndexedDB).
-              </CardDescription>
             </CardHeader>
             <CardContent>
               {selected ? (
                 <div className="space-y-3 text-sm">
                   <p className="font-medium">{selected.name}</p>
                   <div>
-                    <p className="font-medium text-muted-foreground">Parameter</p>
-                    <pre className="mt-1 overflow-x-auto rounded-lg bg-muted p-3 text-xs">
+                    <p className="font-medium text-muted-foreground">Angka yang dipakai</p>
+                    <pre className="mt-1 overflow-x-auto rounded-3xl bg-muted/70 p-4 text-xs">
                       {JSON.stringify(selected.params, null, 2)}
                     </pre>
                   </div>
                   <div>
                     <p className="font-medium text-muted-foreground">Hasil</p>
-                    <pre className="mt-1 overflow-x-auto rounded-lg bg-muted p-3 text-xs">
+                    <pre className="mt-1 overflow-x-auto rounded-3xl bg-muted/70 p-4 text-xs">
                       {JSON.stringify(selected.result, null, 2)}
                     </pre>
                   </div>
                 </div>
               ) : (
                 <p className="text-sm text-muted-foreground">
-                  Klik salah satu simulasi untuk melihat detailnya.
+                  Pilih simulasi untuk melihat detailnya.
                 </p>
               )}
             </CardContent>
@@ -168,10 +164,6 @@ export function SimulasiPage() {
       )}
 
       <DataManager />
-      <p className="text-xs text-muted-foreground">
-        Simulasi Monte Carlo tidak ada di halaman ini — jalankan dari tab Investasi di
-        halaman Simulator (tombol “Jalankan Monte Carlo”).
-      </p>
     </PageMotion>
   )
 }

@@ -34,11 +34,8 @@
  * agar UI dan log selalu konsisten.
  */
 export const GEMINI_DISABLED_MESSAGE =
-  'Mode Gemini (Mode B) DINONAKTIFKAN: aplikasi statis ini tidak memiliki ' +
-  'proxy server-side yang aman untuk menyimpan kunci API Gemini, sehingga ' +
-  'kunci API tidak boleh dimasukkan ke kode client-side. Mengaktifkan Gemini ' +
-  'membutuhkan desain proxy + tinjauan keamanan + persetujuan Karina. ' +
-  'Gunakan Smart Insight Engine rule-based (Mode A) yang sudah aktif.'
+  'Gemini tidak aktif. Kunci API-nya tidak aman disimpan di aplikasi ini, ' +
+  'jadi fitur ini dimatikan sampai ada cara yang aman dan persetujuan Karina.'
 
 export interface GeminiStatus {
   enabled: false

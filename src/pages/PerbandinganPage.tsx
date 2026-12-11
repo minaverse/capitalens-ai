@@ -60,17 +60,14 @@ export function PerbandinganPage() {
   return (
     <PageMotion>
       <PageHeader
-        title="Perbandingan Produk"
-        description="Bandingkan 2–3 aset berdampingan dengan parameter yang sama — imbal hasil, risiko, likuiditas, dan biaya. Semua memakai skenario basis dari basis data asumsi."
+        title="Perbandingan"
+        description="Bandingkan 2–3 pilihan investasi dengan angka yang sama."
       />
       <DisclaimerBanner />
 
       <Card>
         <CardHeader>
           <CardTitle>Pilih aset (maksimal 3)</CardTitle>
-          <CardDescription>
-            Parameter di bawah berlaku sama untuk semua aset yang dipilih.
-          </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
@@ -80,8 +77,8 @@ export function PerbandinganPage() {
               return (
                 <label
                   key={a.id}
-                  className={`flex cursor-pointer items-start gap-2 rounded-lg border p-3 text-sm ${
-                    checked ? 'border-primary bg-primary/5' : ''
+                  className={`flex cursor-pointer items-start gap-2 rounded-3xl border p-4 text-sm ${
+                    checked ? 'border-charcoal bg-sun/20 dark:border-sun dark:bg-sun/10' : ''
                   } ${disabled ? 'opacity-50' : ''}`}
                 >
                   <input
@@ -95,7 +92,7 @@ export function PerbandinganPage() {
                   <span>
                     <span className="font-medium">{a.name}</span>
                     <span className="block text-xs text-muted-foreground">
-                      {a.category} · Basis {a.scenarios.base.annualReturn}%/thn · Risiko{' '}
+                      {a.category} · Imbal hasil {a.scenarios.base.annualReturn}%/thn · Risiko{' '}
                       {a.riskLevel}/5 ({RISK_LABEL[a.riskLevel]})
                     </span>
                   </span>
@@ -106,7 +103,7 @@ export function PerbandinganPage() {
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <NumberField id="cmpPrincipal" label="Modal awal (Rp)" value={principal} onChange={setPrincipal} min={0} prefix="Rp" />
             <NumberField id="cmpMonthly" label="Setoran bulanan (Rp)" value={monthly} onChange={setMonthly} min={0} prefix="Rp" />
-            <NumberField id="cmpYears" label="Tenor (tahun)" value={years} onChange={setYears} min={1} max={30} />
+            <NumberField id="cmpYears" label="Lama investasi (tahun)" value={years} onChange={setYears} min={1} max={30} />
             <NumberField id="cmpInflation" label="Inflasi (% per tahun)" value={inflationPct} onChange={setInflationPct} min={0} max={30} step={0.1} />
           </div>
         </CardContent>
@@ -120,10 +117,9 @@ export function PerbandinganPage() {
         <>
           <Card>
             <CardHeader>
-              <CardTitle>Perbandingan nilai nominal</CardTitle>
+              <CardTitle>Perbandingan hasil</CardTitle>
               <CardDescription>
-                Skenario basis, {safeYears} tahun, modal awal {formatIDR(principal)} +{' '}
-                {formatIDR(monthly)}/bulan.
+                {safeYears} tahun, modal {formatIDR(principal)} + {formatIDR(monthly)}/bulan.
               </CardDescription>
             </CardHeader>
             <CardContent>
@@ -148,10 +144,10 @@ export function PerbandinganPage() {
                   <thead>
                     <tr className="border-b text-left text-muted-foreground">
                       <th className="py-2 pr-2">Aset</th>
-                      <th className="py-2 pr-2 text-right">Return basis</th>
+                      <th className="py-2 pr-2 text-right">Imbal hasil/thn</th>
                       <th className="py-2 pr-2 text-right">Risiko</th>
-                      <th className="py-2 pr-2 text-right">Nominal akhir</th>
-                      <th className="py-2 pr-2 text-right">Riil akhir</th>
+                      <th className="py-2 pr-2 text-right">Nilai akhir</th>
+                      <th className="py-2 pr-2 text-right">Daya beli</th>
                       <th className="py-2 pr-2 text-right">Total disetor</th>
                       <th className="py-2 text-right">Keuntungan bersih</th>
                     </tr>
@@ -164,7 +160,7 @@ export function PerbandinganPage() {
                           <td className="py-2 pr-2 font-medium">
                             {r.asset.name}
                             <span className="block text-xs font-normal text-muted-foreground">
-                              {r.asset.category} · Likuiditas: {r.asset.liquidity}
+                              {r.asset.category} · {r.asset.liquidity}
                             </span>
                           </td>
                           <td className="py-2 pr-2 text-right">{formatPct(r.rate)}</td>
@@ -186,10 +182,8 @@ export function PerbandinganPage() {
                 </table>
               </div>
               <p className="mt-3 text-xs text-muted-foreground">
-                Biaya &amp; pajak sudah diperhitungkan per aset (biaya pengelolaan dan tarif
-                pajak dari basis data asumsi). Return yang lebih tinggi biasanya datang
-                dengan risiko &amp; volatilitas yang lebih tinggi — bandingkan juga kolom
-                risiko, bukan hanya hasil akhir.
+                Biaya dan pajak sudah dihitung. Imbal hasil lebih tinggi biasanya berarti
+                risiko lebih besar — lihat juga kolom risiko.
               </p>
             </CardContent>
           </Card>
@@ -201,7 +195,7 @@ export function PerbandinganPage() {
                   key={r.asset.id}
                   label={r.asset.name}
                   value={formatIDR(r.last.nominal)}
-                  hint={`Riil ${formatIDR(r.last.real)} · Biaya kum. ${formatIDR(r.last.feesPaid)}`}
+                  hint={`Daya beli ${formatIDR(r.last.real)} · Total biaya ${formatIDR(r.last.feesPaid)}`}
                 />
               ) : null,
             )}

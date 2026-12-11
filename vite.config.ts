@@ -16,7 +16,7 @@ export default defineConfig({
         name: 'CAPITALENS AI',
         short_name: 'CAPITALENS',
         description:
-          'Platform simulasi investasi & kecerdasan finansial Indonesia-first. 100% client-side, zero-cost.',
+          'Simulasi investasi sederhana untuk Indonesia.',
         lang: 'id',
         theme_color: '#0f2a4a',
         background_color: '#f8fafc',

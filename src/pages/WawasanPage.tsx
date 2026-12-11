@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { AlertTriangle, CheckCircle2, Info, Lightbulb, OctagonAlert, PlugZap } from 'lucide-react'
 import { DEFAULT_OLLAMA_ENDPOINT, getGeminiStatus, getOllamaStatus } from '../lib/ai'
 import { getAsset } from '../lib/data/assumptions'
-import { formatIDR, formatPct, projectGrowth } from '../lib/finance'
+import { formatIDR, projectGrowth } from '../lib/finance'
 import { generateInsights, type Insight } from '../lib/insights'
 import { ProjectionChart } from '../components/ProjectionChart'
 import { DisclaimerBanner, PageHeader, PageMotion, StatCard } from '../components/finance-ui'
@@ -20,9 +20,9 @@ const SEVERITY_ICON = {
 
 const SEVERITY_STYLE: Record<Insight['severity'], string> = {
   success: 'border-success/40 bg-success/10',
-  info: 'border-info/40 bg-info/10',
-  warning: 'border-warning/40 bg-warning/10',
-  alert: 'border-destructive/40 bg-destructive/10',
+  info: 'border-transparent bg-secondary/60',
+  warning: 'border-sun/60 bg-sun/25 dark:bg-sun/10',
+  alert: 'border-coral/50 bg-coral/15',
 }
 
 const SEVERITY_LABEL: Record<Insight['severity'], string> = {
@@ -88,14 +88,12 @@ export function WawasanPage() {
       const names = res.models ?? []
       setOllamaStatus(
         names.length > 0
-          ? `Terhubung ke Ollama. Model tersedia: ${names.slice(0, 5).join(', ')}${names.length > 5 ? ` (+${names.length - 5} lagi)` : ''}.`
-          : 'Terhubung ke Ollama, tetapi belum ada model yang diunduh (jalankan `ollama pull <model>`).',
+          ? `Terhubung. Model tersedia: ${names.slice(0, 5).join(', ')}${names.length > 5 ? ` (+${names.length - 5} lagi)` : ''}.`
+          : 'Terhubung, tetapi belum ada model yang diunduh.',
       )
     } else {
       setOllamaStatus(
-        `Tidak dapat terhubung ke Ollama. Pastikan Ollama berjalan di perangkatmu dan endpoint-nya benar. ` +
-          `Ini normal bila Ollama belum diinstal — fitur inti CAPITALENS tetap berjalan tanpa LLM. ` +
-          `(${res.error ?? 'koneksi gagal'})`,
+`Tidak dapat terhubung. Pastikan Ollama berjalan di perangkatmu. (${res.error ?? 'koneksi gagal'})`,
       )
     }
     setOllamaBusy(false)
@@ -104,44 +102,33 @@ export function WawasanPage() {
   return (
     <PageMotion>
       <PageHeader
-        title="Wawasan Cerdas"
-        description="Smart Insight Engine berbasis aturan: wawasan otomatis dari datamu, tanpa LLM berbayar (Gemini/Ollama opsional dan nonaktif secara default)."
+        title="Wawasan"
+        description="Catatan otomatis dari contoh simulasi di bawah ini."
       />
-      <div className="rounded-lg border border-info/40 bg-info/10 px-4 py-3 text-sm">
-        <span className="font-semibold">
-          Analisis berbasis aturan (rule-based), bukan AI generatif.
-        </span>{' '}
-        Wawasan di halaman ini dihitung dari angka &amp; aturan yang transparan — bukan dari
-        model bahasa. LLM hanya opsional, eksplisit atas permintaanmu, dan tidak pernah
-        memengaruhi perhitungan.
-      </div>
       <DisclaimerBanner />
 
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Lightbulb className="h-5 w-5" aria-hidden />
-            Wawasan dari proyeksi contoh
+            Catatan dari contoh simulasi
           </CardTitle>
           <CardDescription>
-            Proyeksi dasar: {asset?.name ?? 'SBN Ritel'} — modal awal{' '}
-            {formatIDR(params.principal)}, setoran {formatIDR(params.monthlyContribution)}
-            /bulan, {params.years} tahun, skenario basis{' '}
-            {formatPct(params.annualRate)}/thn, inflasi {formatPct(params.inflationRate)}.
-            Wawasan dihitung langsung oleh generateInsights — deterministik dan offline.
+            {asset?.name ?? 'SBN Ritel'} — modal {formatIDR(params.principal)}, setoran{' '}
+            {formatIDR(params.monthlyContribution)}/bulan, {params.years} tahun.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="grid gap-4 sm:grid-cols-3">
-            <StatCard label="Nilai akhir nominal" value={formatIDR(last.nominal)} accent />
-            <StatCard label="Nilai akhir riil" value={formatIDR(last.real)} hint="Daya beli hari ini" />
-            <StatCard label="Biaya + pajak kumulatif" value={formatIDR(last.feesPaid + last.taxPaid)} hint={`Biaya ${formatIDR(last.feesPaid)} · Pajak ${formatIDR(last.taxPaid)}`} />
+            <StatCard label="Nilai akhir" value={formatIDR(last.nominal)} accent />
+            <StatCard label="Nilai akhir (daya beli)" value={formatIDR(last.real)} hint="Daya beli hari ini" />
+            <StatCard label="Total biaya + pajak" value={formatIDR(last.feesPaid + last.taxPaid)} hint={`Biaya ${formatIDR(last.feesPaid)} · Pajak ${formatIDR(last.taxPaid)}`} />
           </div>
           <ProjectionChart
             xLabels={points.map((p) => `Tahun ${p.year}`)}
             series={[
-              { name: 'Nominal', data: points.map((p) => p.nominal), area: true },
-              { name: 'Riil (daya beli)', data: points.map((p) => p.real) },
+              { name: 'Nilai akhir', data: points.map((p) => p.nominal), area: true },
+              { name: 'Daya beli hari ini', data: points.map((p) => p.real) },
               { name: 'Total disetor', data: points.map((p) => p.invested), dashed: true },
             ]}
             yAxisLabel="Rupiah"
@@ -155,7 +142,7 @@ export function WawasanPage() {
                   return (
                     <div
                       key={ins.id}
-                      className={`rounded-lg border p-4 ${SEVERITY_STYLE[ins.severity]}`}
+                      className={`rounded-3xl border p-5 ${SEVERITY_STYLE[ins.severity]}`}
                     >
                       <p className="flex items-center gap-2 text-sm font-medium">
                         <Icon className="h-4 w-4 shrink-0" aria-hidden />
@@ -177,18 +164,10 @@ export function WawasanPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle>Gemini (Google AI) — NONAKTIF</CardTitle>
-          <CardDescription>
-            Status: <strong>dinonaktifkan secara default</strong>.
-          </CardDescription>
+          <CardTitle>Gemini — tidak aktif</CardTitle>
         </CardHeader>
         <CardContent className="space-y-2 text-sm">
           <p>{geminiStatus.reason}</p>
-          <p className="text-muted-foreground">
-            Untuk mengaktifkan Gemini (free tier) di masa depan dibutuhkan desain proxy
-            server-side yang aman, tinjauan keamanan, dan persetujuan eksplisit — bukan
-            bagian dari MVP zero-cost ini.
-          </p>
         </CardContent>
       </Card>
 
@@ -196,17 +175,15 @@ export function WawasanPage() {
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <PlugZap className="h-5 w-5" aria-hidden />
-            Ollama (LLM lokal, opsional)
+            Ollama (opsional)
           </CardTitle>
           <CardDescription>
-            Bila kamu menjalankan Ollama di perangkatmu sendiri, kamu bisa menguji
-            koneksinya di sini. Ollama tidak pernah dipakai otomatis dan tidak memengaruhi
-            perhitungan. Jangan ekspos Ollama ke internet publik tanpa autentikasi.
+            Bila kamu menjalankan Ollama di perangkatmu, uji koneksinya di sini.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-3">
           <div className="space-y-1.5">
-            <Label htmlFor="ollamaEndpoint">Endpoint Ollama</Label>
+            <Label htmlFor="ollamaEndpoint">Alamat Ollama</Label>
             <Input
               id="ollamaEndpoint"
               value={ollamaEndpoint}

@@ -2,10 +2,13 @@ import {
   BarChart3,
   BookOpen,
   Calculator,
+  ChevronsLeft,
+  ChevronsRight,
   Database,
   FolderOpen,
   LayoutDashboard,
   Lightbulb,
+  Menu,
   Moon,
   Scale,
   Settings,
@@ -13,21 +16,21 @@ import {
   Sun,
   Target,
   TrendingUp,
+  X,
 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { NavLink, Outlet } from 'react-router-dom'
 import { cn } from '../../lib/utils'
-import { Button } from '../ui/button'
 
 const NAV_ITEMS = [
   { to: '/', label: 'Dashboard', icon: LayoutDashboard, end: true },
-  { to: '/simulator', label: 'Simulator Investasi', icon: Calculator },
-  { to: '/perbandingan', label: 'Perbandingan Produk', icon: Scale },
+  { to: '/simulator', label: 'Simulator', icon: Calculator },
+  { to: '/perbandingan', label: 'Perbandingan', icon: Scale },
   { to: '/risiko', label: 'Profil Risiko', icon: ShieldAlert },
   { to: '/tujuan', label: 'Tujuan Keuangan', icon: Target },
-  { to: '/wawasan', label: 'Wawasan Cerdas', icon: Lightbulb },
+  { to: '/wawasan', label: 'Wawasan', icon: Lightbulb },
   { to: '/simulasi', label: 'Simulasi Tersimpan', icon: FolderOpen },
-  { to: '/metodologi', label: 'Metodologi', icon: BookOpen },
+  { to: '/metodologi', label: 'Cara Hitung', icon: BookOpen },
   { to: '/sumber-data', label: 'Sumber Data', icon: Database },
   { to: '/pengaturan', label: 'Pengaturan', icon: Settings },
 ]
@@ -48,106 +51,220 @@ function useDarkMode() {
   return { dark, toggle: () => setDark((d) => !d) }
 }
 
-export function AppLayout() {
-  const { dark, toggle } = useDarkMode()
-  const [sidebarOpen, setSidebarOpen] = useState(false)
+/** Sidebar desktop bisa dikecilkan jadi rail ikon; preferensi tersimpan. */
+function useSidebarCollapsed() {
+  const [collapsed, setCollapsed] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return true
+    return window.localStorage.getItem('capitalens-sidebar') !== 'expanded'
+  })
 
-  const nav = (
-    <nav className="flex flex-col gap-1 px-3 py-4" aria-label="Navigasi utama">
+  useEffect(() => {
+    window.localStorage.setItem(
+      'capitalens-sidebar',
+      collapsed ? 'collapsed' : 'expanded',
+    )
+  }, [collapsed])
+
+  return { collapsed, toggle: () => setCollapsed((c) => !c) }
+}
+
+function Brand({ expanded }: { expanded: boolean }) {
+  return (
+    <div
+      className={cn(
+        'flex items-center gap-3 px-3 pb-2 pt-5',
+        expanded ? 'justify-start' : 'justify-center',
+      )}
+    >
+      <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-charcoal text-sun shadow-soft dark:bg-sun dark:text-charcoal">
+        <TrendingUp className="h-6 w-6" aria-hidden />
+      </span>
+      {expanded ? (
+        <div className="min-w-0">
+          <p className="truncate text-base font-extrabold leading-none tracking-tight">
+            CAPITALENS AI
+          </p>
+          <p className="mt-1 truncate text-xs text-muted-foreground">
+            Simulasi Investasi Indonesia
+          </p>
+        </div>
+      ) : null}
+    </div>
+  )
+}
+
+function NavList({
+  expanded,
+  onNavigate,
+}: {
+  expanded: boolean
+  onNavigate?: () => void
+}) {
+  return (
+    <nav
+      className="flex flex-col gap-1.5 px-3 py-3"
+      aria-label="Navigasi utama"
+    >
       {NAV_ITEMS.map(({ to, label, icon: Icon, end }) => (
         <NavLink
           key={to}
           to={to}
           end={end}
-          onClick={() => setSidebarOpen(false)}
+          onClick={onNavigate}
+          aria-label={label}
+          title={expanded ? undefined : label}
           className={({ isActive }) =>
             cn(
-              'flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors',
+              'flex h-12 items-center text-sm font-semibold transition-all',
+              expanded
+                ? 'w-full gap-3 rounded-full px-4'
+                : 'mx-auto w-12 justify-center rounded-full',
               isActive
-                ? 'bg-primary text-primary-foreground shadow-sm'
-                : 'text-muted-foreground hover:bg-accent/10 hover:text-foreground',
+                ? 'bg-charcoal text-cream shadow-soft dark:bg-sun dark:text-charcoal'
+                : 'text-muted-foreground hover:bg-secondary/80 hover:text-foreground',
             )
           }
         >
-          <Icon className="h-4 w-4 shrink-0" aria-hidden />
-          <span>{label}</span>
+          {({ isActive }) => (
+            <>
+              <Icon
+                className={cn(
+                  'h-5 w-5 shrink-0',
+                  isActive && 'text-sun dark:text-charcoal',
+                )}
+                aria-hidden
+              />
+              {expanded ? <span className="truncate">{label}</span> : null}
+            </>
+          )}
         </NavLink>
       ))}
     </nav>
   )
+}
+
+export function AppLayout() {
+  const { dark, toggle } = useDarkMode()
+  const { collapsed, toggle: toggleSidebar } = useSidebarCollapsed()
+  const [sidebarOpen, setSidebarOpen] = useState(false)
+  const expanded = !collapsed
 
   return (
     <div className="flex min-h-screen bg-background">
-      {/* Sidebar — desktop */}
-      <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col border-r bg-card md:flex">
-        <div className="flex items-center gap-2 border-b px-5 py-4">
-          <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-            <TrendingUp className="h-5 w-5" aria-hidden />
-          </span>
-          <div>
-            <p className="text-base font-bold leading-none tracking-tight">CAPITALENS AI</p>
-            <p className="mt-1 text-xs text-muted-foreground">Simulasi Investasi Indonesia</p>
-          </div>
+      {/* Sidebar — desktop: rail ikon, bisa di-expand */}
+      <aside
+        className={cn(
+          'sticky top-4 ml-4 hidden h-[calc(100vh-2rem)] shrink-0 flex-col self-start overflow-hidden rounded-[2rem] border border-border/60 bg-card shadow-soft transition-[width] duration-300 ease-in-out md:flex',
+          expanded ? 'w-64' : 'w-[84px]',
+        )}
+      >
+        <Brand expanded={expanded} />
+        <div className="flex-1 overflow-y-auto overflow-x-hidden">
+          <NavList expanded={expanded} />
         </div>
-        <div className="flex-1 overflow-y-auto">{nav}</div>
-        <div className="border-t px-5 py-3">
-          <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
-            <BarChart3 className="h-3.5 w-3.5" aria-hidden />
-            100% client-side · Tanpa server · Tanpa biaya
+        <div className="space-y-2 px-3 pb-4 pt-2">
+          <p
+            className={cn(
+              'flex items-center gap-2 text-xs text-muted-foreground',
+              expanded ? 'px-3' : 'justify-center',
+            )}
+            title={expanded ? undefined : 'Data tersimpan di perangkatmu'}
+          >
+            <BarChart3 className="h-4 w-4 shrink-0" aria-hidden />
+            {expanded ? <span>Data tersimpan di perangkatmu</span> : null}
           </p>
+          <button
+            type="button"
+            onClick={toggleSidebar}
+            aria-expanded={expanded}
+            aria-label={expanded ? 'Kecilkan menu' : 'Perbesar menu'}
+            title={expanded ? undefined : 'Perbesar menu'}
+            className={cn(
+              'flex h-12 items-center bg-secondary/80 text-sm font-semibold text-foreground transition-colors hover:bg-secondary',
+              expanded
+                ? 'w-full gap-3 rounded-full px-4'
+                : 'mx-auto w-12 justify-center rounded-full',
+            )}
+          >
+            {expanded ? (
+              <>
+                <ChevronsLeft className="h-5 w-5 shrink-0" aria-hidden />
+                <span>Kecilkan menu</span>
+              </>
+            ) : (
+              <ChevronsRight className="h-5 w-5 shrink-0" aria-hidden />
+            )}
+          </button>
         </div>
       </aside>
 
       {/* Sidebar — mobile drawer */}
       {sidebarOpen && (
-        <div className="fixed inset-0 z-50 md:hidden" role="dialog" aria-label="Menu navigasi">
+        <div
+          className="fixed inset-0 z-50 md:hidden"
+          role="dialog"
+          aria-label="Menu navigasi"
+        >
           <button
             type="button"
             aria-label="Tutup menu"
-            className="absolute inset-0 bg-black/50"
+            className="absolute inset-0 bg-charcoal/50"
             onClick={() => setSidebarOpen(false)}
           />
-          <aside className="absolute left-0 top-0 flex h-full w-72 flex-col bg-card shadow-xl">
-            <div className="flex items-center gap-2 border-b px-5 py-4">
-              <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-                <TrendingUp className="h-5 w-5" aria-hidden />
-              </span>
-              <p className="text-base font-bold leading-none tracking-tight">CAPITALENS AI</p>
+          <aside className="absolute left-3 top-3 flex max-h-[calc(100dvh-1.5rem)] w-72 flex-col overflow-hidden rounded-[2rem] border border-border/60 bg-card shadow-lift">
+            <div className="relative">
+              <Brand expanded />
+              <button
+                type="button"
+                aria-label="Tutup menu"
+                onClick={() => setSidebarOpen(false)}
+                className="absolute right-4 top-5 flex h-9 w-9 items-center justify-center rounded-full bg-secondary/80 text-foreground"
+              >
+                <X className="h-4 w-4" aria-hidden />
+              </button>
             </div>
-            <div className="flex-1 overflow-y-auto">{nav}</div>
+            <div className="overflow-y-auto pb-3">
+              <NavList expanded onNavigate={() => setSidebarOpen(false)} />
+            </div>
           </aside>
         </div>
       )}
 
       {/* Main column */}
-      <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-40 flex h-14 items-center gap-3 border-b bg-background/95 px-4 backdrop-blur md:px-6">
-          <Button
-            variant="ghost"
-            size="icon"
-            className="md:hidden"
+      <div className="flex min-w-0 flex-1 flex-col px-4 md:px-6">
+        <header className="sticky top-4 z-40 flex h-14 items-center gap-3">
+          <button
+            type="button"
             aria-label="Buka menu"
             onClick={() => setSidebarOpen(true)}
+            className="flex h-11 w-11 items-center justify-center rounded-full border border-border/60 bg-card shadow-soft md:hidden"
           >
-            <LayoutDashboard className="h-5 w-5" aria-hidden />
-          </Button>
-          <p className="text-sm font-semibold md:hidden">CAPITALENS AI</p>
-          <div className="flex-1" />
-          <p className="hidden text-xs text-muted-foreground sm:block">
-            Data tersimpan lokal di perangkatmu (IndexedDB)
+            <Menu className="h-5 w-5" aria-hidden />
+          </button>
+          <p className="text-sm font-extrabold tracking-tight md:hidden">
+            CAPITALENS AI
           </p>
-          <Button variant="ghost" size="icon" aria-label="Ganti tema" onClick={toggle}>
-            {dark ? <Sun className="h-5 w-5" aria-hidden /> : <Moon className="h-5 w-5" aria-hidden />}
-          </Button>
+          <div className="flex-1" />
+          <button
+            type="button"
+            aria-label="Ganti tema"
+            onClick={toggle}
+            className="flex h-11 w-11 items-center justify-center rounded-full border border-border/60 bg-card shadow-soft transition-colors hover:bg-secondary/70"
+          >
+            {dark ? (
+              <Sun className="h-5 w-5" aria-hidden />
+            ) : (
+              <Moon className="h-5 w-5" aria-hidden />
+            )}
+          </button>
         </header>
 
-        <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 md:px-6">
+        <main className="mx-auto w-full max-w-6xl flex-1 py-4 md:py-6">
           <Outlet />
         </main>
 
-        <footer className="border-t px-4 py-4 text-center text-xs text-muted-foreground md:px-6">
-          CAPITALENS AI · Simulasi &amp; edukasi investasi — bukan saran keuangan. Semua
-          perhitungan berjalan di perangkatmu.
+        <footer className="px-4 pb-6 pt-2 text-center text-xs text-muted-foreground">
+          CAPITALENS AI · Simulasi investasi — bukan saran keuangan.
         </footer>
       </div>
     </div>

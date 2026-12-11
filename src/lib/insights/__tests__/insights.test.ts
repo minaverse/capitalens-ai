@@ -5,7 +5,7 @@
 import { describe, expect, it } from 'vitest'
 import { projectGrowth } from '../../finance'
 import type { ProjectionParams } from '../../finance'
-import { generateInsights, RULE_BASED_FOOTER } from '../index'
+import { generateInsights } from '../index'
 
 const BASE_PARAMS: ProjectionParams = {
   principal: 10_000_000,
@@ -32,10 +32,11 @@ describe('generateInsights', () => {
     expect(first.length).toBeGreaterThan(0)
     // Deterministic: same input -> identical output.
     expect(second).toEqual(first)
-    // Every insight carries the rule-based label in its body.
+    // Insight bodies stay plain: no repeated footer, no technical jargon.
     for (const insight of first) {
-      expect(insight.body).toContain(RULE_BASED_FOOTER)
-      expect(insight.body).toContain('rule-based')
+      expect(insight.body).not.toContain('rule-based')
+      expect(insight.body).not.toContain('Monte Carlo')
+      expect(insight.body.length).toBeGreaterThan(0)
       expect(['success', 'info', 'warning', 'alert']).toContain(
         insight.severity,
       )
@@ -87,7 +88,7 @@ describe('generateInsights', () => {
     expect(gap?.body).toMatch(/belum tercapai/i)
     expect(gap?.body).toMatch(/kurang/i)
     // Mentions the extra monthly contribution needed.
-    expect(gap?.body).toMatch(/tambahan/i)
+    expect(gap?.body).toMatch(/tambah/i)
   })
 
   it('reports goal success when the projection reaches the target', () => {
@@ -182,7 +183,7 @@ describe('generateInsights', () => {
     const scenario = insights.find((i) => i.id === 'scenario')
     expect(scenario).toBeDefined()
     expect(scenario?.severity).toBe('warning')
-    expect(scenario?.body).toMatch(/pesimis/i)
+    expect(scenario?.body).toMatch(/rendah/i)
   })
 
   it('always includes the generic diversification note', () => {

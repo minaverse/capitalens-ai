@@ -13,26 +13,26 @@ const QUICK_LINKS = [
   {
     to: '/simulator',
     icon: Calculator,
-    title: 'Simulator Investasi',
-    desc: 'Hitung pertumbuhan dana dengan asumsi yang transparan.',
+    title: 'Simulator',
+    desc: 'Hitung pertumbuhan uangmu.',
   },
   {
     to: '/perbandingan',
     icon: Scale,
-    title: 'Perbandingan Produk',
+    title: 'Perbandingan',
     desc: 'Bandingkan deposito, SBN, reksa dana, saham, dan emas.',
   },
   {
     to: '/risiko',
     icon: ShieldAlert,
     title: 'Profil Risiko',
-    desc: 'Kenali toleransi risikomu sebelum memilih produk.',
+    desc: 'Kenali seberapa besar risiko yang cocok untukmu.',
   },
   {
     to: '/tujuan',
     icon: Target,
     title: 'Tujuan Keuangan',
-    desc: 'Rencanakan dana pendidikan, DP rumah, atau pensiun.',
+    desc: 'Rencanakan dana pendidikan, rumah, atau pensiun.',
   },
 ]
 
@@ -77,60 +77,74 @@ export function DashboardPage() {
   return (
     <PageMotion>
       <PageHeader
-        title="Selamat datang di CAPITALENS AI"
-        description="Simulasi investasi & kecerdasan finansial Indonesia-first — 100% client-side, data tersimpan lokal, tanpa biaya."
+        title="Selamat datang"
+        description="Simulasi investasi sederhana untuk Indonesia."
       />
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard
           label="Simulasi tersimpan"
           value={simCount === null ? '…' : String(simCount)}
-          hint="Di perangkat ini (IndexedDB)"
+          hint="Di perangkat ini"
         />
         <StatCard
           label="Tujuan keuangan"
           value={goalCount === null ? '…' : String(goalCount)}
-          hint="Tujuan yang sedang dilacak"
+          
         />
         <StatCard
           label="Contoh: SBN 10 thn"
           value={formatIDR(sampleLast.nominal)}
           hint={`Dari total setor ${formatIDR(sampleLast.invested)}`}
-          accent
+          tone="dark"
         />
         <StatCard
-          label="Mode aplikasi"
-          value="Zero-Cost First"
-          hint="Tanpa backend, tanpa VPS, tanpa DB berbayar"
+          label="Privasi"
+          value="Lokal"
+          hint="Data tidak keluar dari perangkatmu"
+          tone="beige"
         />
       </div>
 
-      <Card>
-        <CardHeader>
+      <Card className="relative overflow-hidden border-transparent bg-beige">
+        {/* Blob organik lembut ala referensi */}
+        <div
+          aria-hidden
+          className="pointer-events-none absolute -right-20 -top-28 h-56 w-56 rounded-full bg-sun/55 blur-2xl md:-right-16 md:-top-24 md:h-72 md:w-72 md:bg-sun/70"
+        />
+        <div
+          aria-hidden
+          className="pointer-events-none absolute -bottom-28 right-24 h-44 w-44 rounded-full bg-coral/40 blur-2xl md:right-40 md:h-56 md:w-56 md:bg-coral/50"
+        />
+        <CardHeader className="relative">
           <CardTitle className="flex items-center gap-2">
-            <TrendingUp className="h-5 w-5" aria-hidden />
-            Contoh proyeksi — SBN Ritel, skenario basis
+            <span className="flex h-9 w-9 items-center justify-center rounded-full bg-charcoal text-sun dark:bg-sun dark:text-charcoal">
+              <TrendingUp className="h-5 w-5" aria-hidden />
+            </span>
+            Contoh: SBN Ritel
           </CardTitle>
           <CardDescription>
-            Modal awal Rp10.000.000 + Rp1.000.000/bulan, 10 tahun, imbal hasil asumsi{' '}
-            {formatPct((sampleAsset?.scenarios.base.annualReturn ?? 6.25) / 100)} per tahun,
-            inflasi 3%, pajak 10%. Label: Simulasi (asumsi) — ilustrasi, bukan jaminan.
+            Modal Rp10.000.000 + Rp1.000.000/bulan selama 10 tahun, perkiraan imbal
+            hasil {formatPct((sampleAsset?.scenarios.base.annualReturn ?? 6.25) / 100)} per
+            tahun. Ini simulasi, bukan jaminan hasil.
           </CardDescription>
         </CardHeader>
-        <CardContent>
-          <ProjectionChart
-            xLabels={samplePoints.map((p) => `Tahun ${p.year}`)}
-            series={[
-              { name: 'Nominal', data: samplePoints.map((p) => p.nominal), area: true },
-              { name: 'Riil (daya beli)', data: samplePoints.map((p) => p.real) },
-              {
-                name: 'Total disetor',
-                data: samplePoints.map((p) => p.invested),
-                dashed: true,
-              },
-            ]}
-            yAxisLabel="Rupiah"
-          />
+        <CardContent className="relative">
+          <div className="rounded-3xl bg-card/85 p-4 shadow-soft backdrop-blur-sm">
+            <ProjectionChart
+              xLabels={samplePoints.map((p) => `Tahun ${p.year}`)}
+              series={[
+                { name: 'Nilai akhir', data: samplePoints.map((p) => p.nominal), area: true },
+                { name: 'Daya beli hari ini', data: samplePoints.map((p) => p.real) },
+                {
+                  name: 'Total disetor',
+                  data: samplePoints.map((p) => p.invested),
+                  dashed: true,
+                },
+              ]}
+              yAxisLabel="Rupiah"
+            />
+          </div>
           <div className="mt-4">
             <Button asChild>
               <Link to="/simulator">Coba dengan angkamu sendiri</Link>
@@ -141,10 +155,12 @@ export function DashboardPage() {
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {QUICK_LINKS.map(({ to, icon: Icon, title, desc }) => (
-          <Card key={to} className="flex flex-col">
+          <Card key={to} className="flex flex-col transition-shadow hover:shadow-lift">
             <CardHeader>
-              <CardTitle className="flex items-center gap-2 text-base">
-                <Icon className="h-5 w-5 text-accent" aria-hidden />
+              <CardTitle className="flex items-center gap-3 text-base">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-sun/45 text-foreground">
+                  <Icon className="h-5 w-5" aria-hidden />
+                </span>
                 {title}
               </CardTitle>
               <CardDescription>{desc}</CardDescription>
@@ -158,10 +174,6 @@ export function DashboardPage() {
         ))}
       </div>
 
-      <p className="text-xs text-muted-foreground">
-        CAPITALENS AI adalah alat simulasi &amp; edukasi — bukan saran keuangan. Semua angka
-        adalah ilustrasi berdasarkan asumsi; hasil nyata bisa berbeda.
-      </p>
     </PageMotion>
   )
 }

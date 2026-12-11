@@ -1,5 +1,4 @@
 import {
-  BarChart3,
   BookOpen,
   Calculator,
   ChevronsLeft,
@@ -162,35 +161,17 @@ export function AppLayout() {
         <div className="scrollbar-hidden flex-1 overflow-y-auto overflow-x-hidden">
           <NavList expanded={expanded} />
         </div>
-        <div className="space-y-2 px-3 pb-4 pt-2">
-          <p
-            className={cn(
-              'flex items-center gap-2 text-xs text-muted-foreground',
-              expanded ? 'px-3' : 'justify-center',
-            )}
-            title={expanded ? undefined : 'Data tersimpan di perangkatmu'}
-          >
-            <BarChart3 className="h-4 w-4 shrink-0" aria-hidden />
-            {expanded ? <span>Data tersimpan di perangkatmu</span> : null}
-          </p>
+        <div className="px-3 pb-4 pt-2">
           <button
             type="button"
             onClick={toggleSidebar}
             aria-expanded={expanded}
             aria-label={expanded ? 'Kecilkan menu' : 'Perbesar menu'}
-            title={expanded ? undefined : 'Perbesar menu'}
-            className={cn(
-              'flex h-12 items-center bg-secondary/80 text-sm font-semibold text-foreground transition-colors hover:bg-secondary',
-              expanded
-                ? 'w-full gap-3 rounded-full px-4'
-                : 'mx-auto w-12 justify-center rounded-full',
-            )}
+            title={expanded ? 'Kecilkan menu' : 'Perbesar menu'}
+            className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-secondary/80 text-foreground transition-colors hover:bg-secondary"
           >
             {expanded ? (
-              <>
-                <ChevronsLeft className="h-5 w-5 shrink-0" aria-hidden />
-                <span>Kecilkan menu</span>
-              </>
+              <ChevronsLeft className="h-5 w-5 shrink-0" aria-hidden />
             ) : (
               <ChevronsRight className="h-5 w-5 shrink-0" aria-hidden />
             )}

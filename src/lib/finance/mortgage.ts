@@ -10,6 +10,9 @@
  * Annuity (anuitas) method — the standard Indonesian bank KPR instalment.
  * Schedule rows are rounded to whole rupiah (half-up, IDR has no sen in
  * practice); the last payment is adjusted so the final balance is exactly 0.
+ * `months` must be a positive integer: a fractional tenor cannot be closed
+ * to exactly 0 (the loop runs whole months only), so it is rejected
+ * instead of silently leaving a remainder.
  */
 import Decimal from 'decimal.js'
 import { dec } from './compound'
@@ -36,7 +39,9 @@ export function mortgagePayment(
   annualRate: number,
   months: number,
 ): number {
-  if (months <= 0) throw new Error('months must be > 0')
+  if (!Number.isInteger(months) || months <= 0) {
+    throw new Error('months must be a positive integer')
+  }
   const p = dec(principal)
   const r = dec(annualRate).div(12)
   if (r.isZero()) return p.div(months).toNumber()
@@ -56,7 +61,9 @@ export function amortizationSchedule(
   annualRate: number,
   months: number,
 ): AmortizationRow[] {
-  if (months <= 0) throw new Error('months must be > 0')
+  if (!Number.isInteger(months) || months <= 0) {
+    throw new Error('months must be a positive integer')
+  }
   const monthlyRate = dec(annualRate).div(12)
   let payment = roundIdr(dec(mortgagePayment(principal, annualRate, months)))
   let balance = dec(principal)

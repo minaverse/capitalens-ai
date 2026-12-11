@@ -22,6 +22,12 @@ describe('mortgagePayment', () => {
   it('rejects months <= 0', () => {
     expect(() => mortgagePayment(100_000_000, 0.12, 0)).toThrow()
   })
+
+  it('rejects non-integer months (regression: 12.5 months left Rp4.141.150 unpaid)', () => {
+    expect(() => mortgagePayment(100_000_000, 0.12, 12.5)).toThrow(
+      'months must be a positive integer',
+    )
+  })
 })
 
 describe('amortizationSchedule', () => {
@@ -68,5 +74,11 @@ describe('amortizationSchedule', () => {
     expect(sched.every((r) => r.interest === 0)).toBe(true)
     expect(sched.every((r) => r.payment === 1_000_000)).toBe(true)
     expect(sched[11].balance).toBe(0)
+  })
+
+  it('rejects non-integer months (regression: 12.5 months left Rp4.141.150 unpaid)', () => {
+    expect(() => amortizationSchedule(100_000_000, 0.12, 12.5)).toThrow(
+      'months must be a positive integer',
+    )
   })
 })

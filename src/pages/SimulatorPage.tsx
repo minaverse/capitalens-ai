@@ -673,20 +673,24 @@ function PropertyTab() {
   }, [price, appreciation, years, rentalYield, annualCosts])
 
   const lastRow = rows[rows.length - 1]
+  // Tenor KPR harus bilangan bulat bulan — jadwal dengan tenor desimal
+  // tidak bisa ditutup tepat 0, jadi dibulatkan ke bawah dulu (pola yang
+  // sama dengan safeYears di tab Investasi).
+  const safeKprMonths = Math.min(360, Math.max(1, Math.floor(kprMonths) || 240))
   const payment = useMemo(() => {
     try {
-      return mortgagePayment(kprPrincipal, kprRate / 100, kprMonths)
+      return mortgagePayment(kprPrincipal, kprRate / 100, safeKprMonths)
     } catch {
       return 0
     }
-  }, [kprPrincipal, kprRate, kprMonths])
+  }, [kprPrincipal, kprRate, safeKprMonths])
   const schedule = useMemo(() => {
     try {
-      return amortizationSchedule(kprPrincipal, kprRate / 100, Math.min(kprMonths, 360)).slice(0, 12)
+      return amortizationSchedule(kprPrincipal, kprRate / 100, safeKprMonths).slice(0, 12)
     } catch {
       return []
     }
-  }, [kprPrincipal, kprRate, kprMonths])
+  }, [kprPrincipal, kprRate, safeKprMonths])
 
   return (
     <div className="space-y-6">
@@ -731,9 +735,9 @@ function PropertyTab() {
           <div className="grid gap-4 sm:grid-cols-3">
             <NumberField id="kprPrincipal" label="Pokok KPR (Rp)" value={kprPrincipal} onChange={setKprPrincipal} min={0} prefix="Rp" />
             <NumberField id="kprRate" label="Bunga (% per tahun)" value={kprRate} onChange={setKprRate} step={0.1} />
-            <NumberField id="kprMonths" label="Lama cicilan (bulan)" value={kprMonths} onChange={setKprMonths} min={1} max={360} />
+            <NumberField id="kprMonths" label="Lama cicilan (bulan)" value={kprMonths} onChange={setKprMonths} min={1} max={360} step={1} />
           </div>
-          <StatCard label="Cicilan bulanan" value={formatIDR(payment)} hint={`Total bayar ± ${formatIDR(payment * kprMonths)}`} accent />
+          <StatCard label="Cicilan bulanan" value={formatIDR(payment)} hint={`Total bayar ± ${formatIDR(payment * safeKprMonths)}`} accent />
           {schedule.length > 0 ? (
             <div className="overflow-x-auto">
               <table className="w-full text-sm">

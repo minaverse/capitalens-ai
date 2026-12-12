@@ -3,6 +3,7 @@ import { AppLayout } from './components/layout/AppLayout'
 import { ErrorBoundary } from './components/ErrorBoundary'
 import { DashboardPage } from './pages/DashboardPage'
 import { MetodologiPage } from './pages/MetodologiPage'
+import { NotFoundPage } from './pages/NotFoundPage'
 import { PengaturanPage } from './pages/PengaturanPage'
 import { PerbandinganPage } from './pages/PerbandinganPage'
 import { RisikoPage } from './pages/RisikoPage'
@@ -28,7 +29,7 @@ export default function App() {
           <Route path="/metodologi" element={<MetodologiPage />} />
           <Route path="/sumber-data" element={<SumberDataPage />} />
           <Route path="/pengaturan" element={<PengaturanPage />} />
-          <Route path="*" element={<DashboardPage />} />
+          <Route path="*" element={<NotFoundPage />} />
         </Route>
       </Routes>
       </BrowserRouter>

@@ -15,6 +15,7 @@ import {
   listPortfolios,
   listRiskAssessments,
   listSimulations,
+  MAX_BACKUP_BYTES,
   saveCustomAssumption,
   saveDataset,
   saveGoal,
@@ -203,6 +204,14 @@ describe('backup & restore', () => {
     expect(imported).toBe(1)
     expect(errors.length).toBe(1)
     expect((await listSimulations()).length).toBe(1)
+  })
+
+  it('import file cadangan terlalu besar ditolak tanpa menulis', async () => {
+    const huge = 'x'.repeat(MAX_BACKUP_BYTES + 1)
+    const res = await importAllData(huge)
+    expect(res.imported).toBe(0)
+    expect(res.errors.join(' ')).toMatch(/terlalu besar/)
+    expect(await listSimulations()).toEqual([])
   })
 
   it('deleteAllData mengosongkan semua tabel', async () => {

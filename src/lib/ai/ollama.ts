@@ -55,6 +55,23 @@ function normalizeEndpoint(endpoint: string): string {
 }
 
 /**
+ * Alamat Ollama harus URL http/https yang valid. Endpoint ini diisi
+ * bebas oleh pengguna dan dipakai untuk fetch, jadi skema lain
+ * (mis. `javascript:`, `file:`) ditolak sebelum ada request apa pun.
+ */
+export function isValidOllamaEndpoint(endpoint: string): boolean {
+  try {
+    const url = new URL(endpoint.trim())
+    return url.protocol === 'http:' || url.protocol === 'https:'
+  } catch {
+    return false
+  }
+}
+
+const INVALID_ENDPOINT_MESSAGE =
+  'Alamat Ollama tidak valid. Gunakan alamat http atau https, mis. http://localhost:11434.'
+
+/**
  * Cek apakah server Ollama dapat dijangkau dan model apa yang tersedia.
  * Mengambil `${endpoint}/api/tags`. Tidak pernah throw: kegagalan apa
  * pun (server mati, timeout, respons bukan JSON) dikembalikan sebagai
@@ -63,7 +80,10 @@ function normalizeEndpoint(endpoint: string): string {
 export async function getOllamaStatus(
   config: OllamaConfig = { endpoint: DEFAULT_OLLAMA_ENDPOINT },
 ): Promise<OllamaStatus> {
-  const base = normalizeEndpoint(config.endpoint)
+  if (!isValidOllamaEndpoint(config.endpoint)) {
+    return { reachable: false, error: INVALID_ENDPOINT_MESSAGE }
+  }
+  const base = normalizeEndpoint(config.endpoint.trim())
   const { signal, cancel } = withTimeout(STATUS_TIMEOUT_MS)
   try {
     const res = await fetch(`${base}/api/tags`, { signal })
@@ -113,7 +133,10 @@ export async function requestOllamaAnalysis(
   prompt: string,
   options: OllamaAnalysisOptions = {},
 ): Promise<string> {
-  const base = normalizeEndpoint(config.endpoint)
+  if (!isValidOllamaEndpoint(config.endpoint)) {
+    throw new Error(INVALID_ENDPOINT_MESSAGE)
+  }
+  const base = normalizeEndpoint(config.endpoint.trim())
   const timeoutMs = options.timeoutMs ?? 60_000
   const { signal, cancel } = withTimeout(timeoutMs)
   try {

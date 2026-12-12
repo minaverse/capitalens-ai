@@ -1,6 +1,12 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { AlertTriangle, CheckCircle2, Info, Lightbulb, OctagonAlert, PlugZap } from 'lucide-react'
-import { DEFAULT_OLLAMA_ENDPOINT, getGeminiStatus, getOllamaStatus } from '../lib/ai'
+import {
+  DEFAULT_OLLAMA_ENDPOINT,
+  getGeminiStatus,
+  getOllamaStatus,
+  isValidOllamaEndpoint,
+  requestOllamaAnalysis,
+} from '../lib/ai'
 import { getAsset } from '../lib/data/assumptions'
 import { formatIDR, projectGrowth } from '../lib/finance'
 import { generateInsights, type Insight } from '../lib/insights'
@@ -76,9 +82,24 @@ export function WawasanPage() {
   const geminiStatus = useMemo(() => getGeminiStatus(), [])
 
   // ---- Ollama (Mode C — opsional, lokal) ----
-  const [ollamaEndpoint, setOllamaEndpoint] = useState(DEFAULT_OLLAMA_ENDPOINT)
+  // Alamat tersimpan di perangkat (pola yang sama dengan tema/sidebar)
+  // agar tidak perlu diketik ulang; nilai tersimpan yang tidak valid
+  // diabaikan dan kembali ke default.
+  const [ollamaEndpoint, setOllamaEndpoint] = useState<string>(() => {
+    if (typeof window === 'undefined') return DEFAULT_OLLAMA_ENDPOINT
+    const saved = window.localStorage.getItem('capitalens-ollama-endpoint')
+    return saved && isValidOllamaEndpoint(saved)
+      ? saved
+      : DEFAULT_OLLAMA_ENDPOINT
+  })
+  useEffect(() => {
+    window.localStorage.setItem('capitalens-ollama-endpoint', ollamaEndpoint)
+  }, [ollamaEndpoint])
   const [ollamaStatus, setOllamaStatus] = useState<string | null>(null)
   const [ollamaBusy, setOllamaBusy] = useState(false)
+  const [analysisBusy, setAnalysisBusy] = useState(false)
+  const [analysisText, setAnalysisText] = useState<string | null>(null)
+  const [analysisError, setAnalysisError] = useState<string | null>(null)
 
   async function testOllama() {
     setOllamaBusy(true)
@@ -97,6 +118,46 @@ export function WawasanPage() {
       )
     }
     setOllamaBusy(false)
+  }
+
+  // Analisis hanya atas permintaan eksplisit pengguna (Mode C).
+  // Prompt-nya edukasi: menjelaskan angka simulasi contoh di halaman
+  // ini, tanpa saran beli/jual dan tanpa janji hasil.
+  async function requestAnalysis() {
+    setAnalysisBusy(true)
+    setAnalysisText(null)
+    setAnalysisError(null)
+    const prompt = [
+      'Kamu adalah asisten edukasi keuangan. Jelaskan hasil simulasi investasi berikut dengan bahasa Indonesia yang sederhana, untuk pemula.',
+      'Jangan memberi saran untuk membeli atau menjual instrumen apa pun, dan jangan menjanjikan hasil. Cukup jelaskan apa arti angka-angkanya dan hal apa yang perlu diperhatikan.',
+      '',
+      `Simulasi: ${asset?.name ?? 'SBN Ritel'}`,
+      `- Modal awal: ${formatIDR(params.principal)}`,
+      `- Setoran bulanan: ${formatIDR(params.monthlyContribution)}`,
+      `- Lama: ${params.years} tahun`,
+      `- Perkiraan imbal hasil: ${(params.annualRate * 100).toFixed(2)}% per tahun`,
+      `- Total disetor: ${formatIDR(last.invested)}`,
+      `- Nilai akhir perkiraan: ${formatIDR(last.nominal)}`,
+      `- Nilai akhir dalam daya beli hari ini: ${formatIDR(last.real)}`,
+      `- Total biaya + pajak: ${formatIDR(last.feesPaid + last.taxPaid)}`,
+      '',
+      'Tulis penjelasan singkat, maksimal 5 poin, dengan bahasa yang mudah dipahami.',
+    ].join('\n')
+    try {
+      const text = await requestOllamaAnalysis(
+        { endpoint: ollamaEndpoint },
+        prompt,
+      )
+      setAnalysisText(text.trim())
+    } catch (e) {
+      setAnalysisError(
+        e instanceof Error
+          ? e.message
+          : 'Analisis gagal. Pastikan Ollama berjalan, lalu coba lagi.',
+      )
+    } finally {
+      setAnalysisBusy(false)
+    }
   }
 
   return (
@@ -178,7 +239,9 @@ export function WawasanPage() {
             Ollama (opsional)
           </CardTitle>
           <CardDescription>
-            Bila kamu menjalankan Ollama di perangkatmu, uji koneksinya di sini.
+            Bila kamu menjalankan Ollama di perangkatmu, uji koneksinya di
+            sini, lalu minta penjelasan simulasi contoh di atas dari model
+            lokalmu. Tidak ada data yang dikirim ke pihak ketiga.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-3">
@@ -191,13 +254,39 @@ export function WawasanPage() {
               placeholder="http://localhost:11434"
             />
           </div>
-          <Button onClick={() => void testOllama()} disabled={ollamaBusy}>
-            {ollamaBusy ? 'Menguji…' : 'Tes koneksi'}
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button
+              onClick={() => void testOllama()}
+              disabled={ollamaBusy || analysisBusy}
+              variant="outline"
+            >
+              {ollamaBusy ? 'Menguji…' : 'Tes koneksi'}
+            </Button>
+            <Button
+              onClick={() => void requestAnalysis()}
+              disabled={ollamaBusy || analysisBusy}
+            >
+              {analysisBusy ? 'Meminta analisis…' : 'Minta analisis'}
+            </Button>
+          </div>
           {ollamaStatus ? (
             <p className="text-sm" role="status">
               {ollamaStatus}
             </p>
+          ) : null}
+          {analysisError ? (
+            <p className="text-sm text-destructive" role="alert">
+              {analysisError}
+            </p>
+          ) : null}
+          {analysisText ? (
+            <div className="space-y-2 rounded-3xl border p-5">
+              <p className="whitespace-pre-wrap text-sm">{analysisText}</p>
+              <p className="text-xs text-muted-foreground">
+                Penjelasan dari model Ollama di perangkatmu. Bersifat
+                edukasi, bukan saran keuangan.
+              </p>
+            </div>
           ) : null}
         </CardContent>
       </Card>

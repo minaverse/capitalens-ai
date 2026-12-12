@@ -42,18 +42,9 @@ export default defineConfig({
         // Bundle utama (>2 MiB karena ECharts + jsPDF) tetap di-precache.
         maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
         // Cache the offline app shell (precache) — everything runs locally.
+        // Tidak ada runtimeCaching: dataset demo ter-bundle (?raw), tidak
+        // ada API /data/ yang perlu di-cache saat runtime.
         globPatterns: ['**/*.{js,css,html,svg,woff2}'],
-        runtimeCaching: [
-          {
-            // Demo datasets / local JSON served from the app itself.
-            urlPattern: /^https?:\/\/localhost:5173\/data\/.*/i,
-            handler: 'CacheFirst',
-            options: {
-              cacheName: 'capitalens-data',
-              expiration: { maxEntries: 50, maxAgeSeconds: 60 * 60 * 24 * 30 },
-            },
-          },
-        ],
       },
       devOptions: {
         // Do not enable the service worker in dev (avoids stale-cache confusion).

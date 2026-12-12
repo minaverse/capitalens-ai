@@ -39,6 +39,7 @@ export function mortgagePayment(
   annualRate: number,
   months: number,
 ): number {
+  if (principal < 0) throw new Error('principal must be >= 0')
   if (!Number.isInteger(months) || months <= 0) {
     throw new Error('months must be a positive integer')
   }
@@ -61,6 +62,7 @@ export function amortizationSchedule(
   annualRate: number,
   months: number,
 ): AmortizationRow[] {
+  if (principal < 0) throw new Error('principal must be >= 0')
   if (!Number.isInteger(months) || months <= 0) {
     throw new Error('months must be a positive integer')
   }

@@ -20,6 +20,9 @@ import type {
 export const DB_NAME = 'CapitalensDB'
 export const DB_VERSION = 1
 
+/** Batas ukuran file cadangan yang diterima saat memulihkan (10 MB). */
+export const MAX_BACKUP_BYTES = 10 * 1024 * 1024
+
 const TABLE_NAMES: TableName[] = [
   'simulations',
   'preferences',
@@ -221,6 +224,14 @@ function isRecordArray(value: unknown): value is Record<string, unknown>[] {
 export async function importAllData(
   json: string,
 ): Promise<{ imported: number; errors: string[] }> {
+  if (json.length > MAX_BACKUP_BYTES) {
+    return {
+      imported: 0,
+      errors: [
+        `File cadangan terlalu besar (maksimal ${MAX_BACKUP_BYTES / (1024 * 1024)} MB).`,
+      ],
+    }
+  }
   const errors: string[] = []
   let parsed: unknown
   try {

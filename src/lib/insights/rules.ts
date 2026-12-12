@@ -12,14 +12,11 @@
  * Semua wawasan bersifat EDUKASI: menjelaskan apa arti angka-angka
  * simulasi, bukan saran finansial personal, bukan rekomendasi untuk
  * membeli/menjual instrumen tertentu, dan bukan jaminan hasil.
- * Setiap body wawasan diakhiri `RULE_BASED_FOOTER` agar label ini
- * selalu terlihat di UI.
+ * Body wawasan sengaja polos tanpa label berulang; konteks edukasinya
+ * ditampilkan sekali di UI (banner disclaimer halaman Wawasan).
  */
 import { formatIDR, formatPct, goalRequiredMonthly } from '../finance'
 import type { Insight, InsightInput } from './types'
-
-/** Penanda wajib di akhir setiap body wawasan. */
-export const RULE_BASED_FOOTER = ''
 
 /** Ambang aturan (didokumentasikan agar mudah diaudit). */
 const FEE_SHARE_WARNING = 0.2 // biaya > 20% dari total keuntungan -> peringatan
@@ -31,10 +28,6 @@ const LOW_RISK = 2 // riskLevel <= 2 = konservatif
 const SHORT_HORIZON_YEARS = 3 // horizon <= 3 tahun = jangka pendek
 const LONG_HORIZON_YEARS = 10 // horizon >= 10 tahun = jangka panjang
 const HIGH_RETURN = 0.12 // return >= 12%/tahun = tinggi (butuh risiko sepadan)
-
-function withFooter(text: string): string {
-  return text
-}
 
 function clampRiskLevel(riskLevel: number): number {
   if (!Number.isFinite(riskLevel)) return 3
@@ -58,9 +51,7 @@ export function generateInsights(input: InsightInput): Insight[] {
         severity: 'info',
         category: 'hasil',
         title: 'Belum ada simulasi',
-        body: withFooter(
-          `Jalankan simulasi ${assetName} dulu untuk melihat catatannya.`,
-        ),
+        body: `Jalankan simulasi ${assetName} dulu untuk melihat catatannya.`,
       },
     ]
   }
@@ -83,11 +74,9 @@ export function generateInsights(input: InsightInput): Insight[] {
     severity: gain >= 0 ? 'success' : 'warning',
     category: 'hasil',
     title: `${assetName} selama ${years} tahun`,
-    body: withFooter(
-      gain >= 0
+    body: gain >= 0
         ? `Dari total setoran ${formatIDR(invested)}, nilai akhirnya diperkirakan ${formatIDR(nominal)} — untung ${formatIDR(gain)}. Ini perkiraan, hasil nyata bisa berbeda.`
         : `Dari total setoran ${formatIDR(invested)}, nilai akhirnya hanya ${formatIDR(nominal)} — uangmu menyusut ${formatIDR(-gain)}. Coba periksa lagi perkiraan imbal hasil dan biayanya.`,
-    ),
     metric: formatIDR(nominal),
   })
 
@@ -99,9 +88,7 @@ export function generateInsights(input: InsightInput): Insight[] {
         severity: 'alert',
         category: 'inflasi',
         title: 'Daya beli menurun',
-        body: withFooter(
-          `Nilai akhirnya ${formatIDR(nominal)}, tetapi daya belinya hanya ${formatIDR(real)} — di bawah total setoran. Imbal hasilnya belum mengalahkan inflasi.`,
-        ),
+        body: `Nilai akhirnya ${formatIDR(nominal)}, tetapi daya belinya hanya ${formatIDR(real)} — di bawah total setoran. Imbal hasilnya belum mengalahkan inflasi.`,
         metric: `-${formatIDR(inflationGap)}`,
       })
     } else if (realGain < REAL_GAIN_THIN * invested) {
@@ -110,9 +97,7 @@ export function generateInsights(input: InsightInput): Insight[] {
         severity: 'warning',
         category: 'inflasi',
         title: 'Untungnya tipis setelah inflasi',
-        body: withFooter(
-          `Inflasi mengurangi ${formatIDR(inflationGap)} dari nilai akhir. Untung sebenarnya (daya beli) hanya ${formatIDR(realGain)}.`,
-        ),
+        body: `Inflasi mengurangi ${formatIDR(inflationGap)} dari nilai akhir. Untung sebenarnya (daya beli) hanya ${formatIDR(realGain)}.`,
         metric: formatIDR(realGain),
       })
     } else {
@@ -121,9 +106,7 @@ export function generateInsights(input: InsightInput): Insight[] {
         severity: 'info',
         category: 'inflasi',
         title: 'Imbal hasil di atas inflasi',
-        body: withFooter(
-          `Daya beli akhirnya ${formatIDR(real)}, masih di atas total setoran — untung sebenarnya ${formatIDR(realGain)}.`,
-        ),
+        body: `Daya beli akhirnya ${formatIDR(real)}, masih di atas total setoran — untung sebenarnya ${formatIDR(realGain)}.`,
         metric: formatIDR(realGain),
       })
     }
@@ -138,9 +121,7 @@ export function generateInsights(input: InsightInput): Insight[] {
         severity: 'alert',
         category: 'biaya',
         title: 'Biaya memakan sebagian besar keuntungan',
-        body: withFooter(
-          `Total biaya ${formatIDR(last.feesPaid)}, sekitar ${formatPct(feeShare)} dari keuntungan. Bandingkan biaya produk lain sebelum memilih.`,
-        ),
+        body: `Total biaya ${formatIDR(last.feesPaid)}, sekitar ${formatPct(feeShare)} dari keuntungan. Bandingkan biaya produk lain sebelum memilih.`,
         metric: formatIDR(last.feesPaid),
       })
     } else if (feeShare >= FEE_SHARE_WARNING) {
@@ -149,9 +130,7 @@ export function generateInsights(input: InsightInput): Insight[] {
         severity: 'warning',
         category: 'biaya',
         title: 'Biaya cukup besar',
-        body: withFooter(
-          `Total biaya ${formatIDR(last.feesPaid)}, sekitar ${formatPct(feeShare)} dari keuntungan. Coba bandingkan dengan produk berbiaya lebih rendah.`,
-        ),
+        body: `Total biaya ${formatIDR(last.feesPaid)}, sekitar ${formatPct(feeShare)} dari keuntungan. Coba bandingkan dengan produk berbiaya lebih rendah.`,
         metric: formatIDR(last.feesPaid),
       })
     } else {
@@ -160,9 +139,7 @@ export function generateInsights(input: InsightInput): Insight[] {
         severity: 'info',
         category: 'biaya',
         title: 'Biaya relatif ringan',
-        body: withFooter(
-          `Total biaya ${formatIDR(last.feesPaid)}, sekitar ${formatPct(feeShare)} dari keuntungan — tidak banyak mengurangi hasil.`,
-        ),
+        body: `Total biaya ${formatIDR(last.feesPaid)}, sekitar ${formatPct(feeShare)} dari keuntungan — tidak banyak mengurangi hasil.`,
         metric: formatIDR(last.feesPaid),
       })
     }
@@ -172,9 +149,7 @@ export function generateInsights(input: InsightInput): Insight[] {
       severity: 'info',
       category: 'biaya',
       title: 'Tidak ada biaya',
-      body: withFooter(
-        'Simulasi ini tanpa biaya. Di produk nyata, periksa biaya yang mungkin belum terhitung.',
-      ),
+      body: 'Simulasi ini tanpa biaya. Di produk nyata, periksa biaya yang mungkin belum terhitung.',
     })
   }
 
@@ -187,9 +162,7 @@ export function generateInsights(input: InsightInput): Insight[] {
         severity: 'warning',
         category: 'pajak',
         title: 'Pajaknya besar',
-        body: withFooter(
-          `Total pajak ${formatIDR(last.taxPaid)}, sekitar ${formatPct(taxShare)} dari keuntungan. Aturan pajak tiap produk bisa berbeda.`,
-        ),
+        body: `Total pajak ${formatIDR(last.taxPaid)}, sekitar ${formatPct(taxShare)} dari keuntungan. Aturan pajak tiap produk bisa berbeda.`,
         metric: formatIDR(last.taxPaid),
       })
     } else {
@@ -198,9 +171,7 @@ export function generateInsights(input: InsightInput): Insight[] {
         severity: 'info',
         category: 'pajak',
         title: 'Pajak keuntungan',
-        body: withFooter(
-          `Total pajak ${formatIDR(last.taxPaid)}, sekitar ${formatPct(taxShare)} dari keuntungan.`,
-        ),
+        body: `Total pajak ${formatIDR(last.taxPaid)}, sekitar ${formatPct(taxShare)} dari keuntungan.`,
         metric: formatIDR(last.taxPaid),
       })
     }
@@ -225,9 +196,7 @@ export function generateInsights(input: InsightInput): Insight[] {
         severity: 'warning',
         category: 'tujuan',
         title: 'Belum mencapai target',
-        body: withFooter(
-          `Target ${formatIDR(goalTarget)} belum tercapai, masih kurang ${formatIDR(shortfall)}. Setoran bulanan perlu sekitar ${formatIDR(requiredMonthly)} (tambah ${formatIDR(extraMonthly)}), atau perpanjang waktunya.`,
-        ),
+        body: `Target ${formatIDR(goalTarget)} belum tercapai, masih kurang ${formatIDR(shortfall)}. Setoran bulanan perlu sekitar ${formatIDR(requiredMonthly)} (tambah ${formatIDR(extraMonthly)}), atau perpanjang waktunya.`,
         metric: `-${formatIDR(shortfall)}`,
       })
     } else {
@@ -236,9 +205,7 @@ export function generateInsights(input: InsightInput): Insight[] {
         severity: 'success',
         category: 'tujuan',
         title: 'Target tercapai',
-        body: withFooter(
-          `Nilai akhir ${formatIDR(nominal)} mencapai target ${formatIDR(goalTarget)}. Hasil nyata bisa berbeda.`,
-        ),
+        body: `Nilai akhir ${formatIDR(nominal)} mencapai target ${formatIDR(goalTarget)}. Hasil nyata bisa berbeda.`,
         metric: formatIDR(nominal),
       })
     }
@@ -251,9 +218,7 @@ export function generateInsights(input: InsightInput): Insight[] {
       severity: 'warning',
       category: 'risiko',
       title: 'Risiko tinggi, imbal hasil rendah',
-      body: withFooter(
-        `Risikonya ${riskLevel}/5, tetapi perkiraan imbal hasil hanya ${formatPct(annualRate)} per tahun — kurang sepadan dengan risikonya.`,
-      ),
+      body: `Risikonya ${riskLevel}/5, tetapi perkiraan imbal hasil hanya ${formatPct(annualRate)} per tahun — kurang sepadan dengan risikonya.`,
       metric: formatPct(annualRate),
     })
   } else if (riskLevel >= HIGH_RISK && annualRate >= HIGH_RETURN) {
@@ -262,9 +227,7 @@ export function generateInsights(input: InsightInput): Insight[] {
       severity: 'info',
       category: 'risiko',
       title: 'Imbal hasil tinggi, risiko juga tinggi',
-      body: withFooter(
-        `Imbal hasil ${formatPct(annualRate)} per tahun itu tinggi, dan risikonya juga ${riskLevel}/5. Nilainya bisa turun tajam di tahun tertentu.`,
-      ),
+      body: `Imbal hasil ${formatPct(annualRate)} per tahun itu tinggi, dan risikonya juga ${riskLevel}/5. Nilainya bisa turun tajam di tahun tertentu.`,
       metric: formatPct(annualRate),
     })
   } else if (riskLevel <= LOW_RISK && annualRate < 0.04) {
@@ -273,9 +236,7 @@ export function generateInsights(input: InsightInput): Insight[] {
       severity: 'info',
       category: 'risiko',
       title: 'Risiko rendah, imbal hasil rendah',
-      body: withFooter(
-        `Risikonya ${riskLevel}/5 dan imbal hasilnya ${formatPct(annualRate)} per tahun. Wajar untuk aset stabil, tetapi mudah tergerus inflasi.`,
-      ),
+      body: `Risikonya ${riskLevel}/5 dan imbal hasilnya ${formatPct(annualRate)} per tahun. Wajar untuk aset stabil, tetapi mudah tergerus inflasi.`,
       metric: formatPct(annualRate),
     })
   }
@@ -287,9 +248,7 @@ export function generateInsights(input: InsightInput): Insight[] {
       severity: 'warning',
       category: 'jangka waktu',
       title: 'Waktunya pendek untuk aset berisiko',
-      body: withFooter(
-        `Waktunya hanya ${years} tahun, sedangkan risikonya ${riskLevel}/5. Aset yang naik-turun besar butuh waktu lebih lama untuk pulih setelah turun.`,
-      ),
+      body: `Waktunya hanya ${years} tahun, sedangkan risikonya ${riskLevel}/5. Aset yang naik-turun besar butuh waktu lebih lama untuk pulih setelah turun.`,
       metric: `${years} tahun`,
     })
   } else if (years >= LONG_HORIZON_YEARS) {
@@ -298,9 +257,7 @@ export function generateInsights(input: InsightInput): Insight[] {
       severity: 'info',
       category: 'jangka waktu',
       title: 'Waktu panjang membantu uang tumbuh',
-      body: withFooter(
-        `Waktu ${years} tahun memberi ruang bagi bunga berbunga untuk bekerja.`,
-      ),
+      body: `Waktu ${years} tahun memberi ruang bagi bunga berbunga untuk bekerja.`,
       metric: `${years} tahun`,
     })
   }
@@ -313,9 +270,7 @@ export function generateInsights(input: InsightInput): Insight[] {
       severity: 'info',
       category: 'dana darurat',
       title: 'Siapkan dana darurat terpisah',
-      body: withFooter(
-        `Nilai ${assetName} bisa turun tajam. Simpan dana darurat terpisah agar tidak terpaksa menjual saat harga turun.`,
-      ),
+      body: `Nilai ${assetName} bisa turun tajam. Simpan dana darurat terpisah agar tidak terpaksa menjual saat harga turun.`,
     })
   } else if (scenario === 'pessimistic') {
     insights.push({
@@ -323,9 +278,7 @@ export function generateInsights(input: InsightInput): Insight[] {
       severity: 'info',
       category: 'dana darurat',
       title: 'Siapkan dana cadangan',
-      body: withFooter(
-        'Saat pasar sulit, dana cadangan yang mudah diambil membantumu tidak menjual investasi di harga rendah.',
-      ),
+      body: 'Saat pasar sulit, dana cadangan yang mudah diambil membantumu tidak menjual investasi di harga rendah.',
     })
   }
 
@@ -336,9 +289,7 @@ export function generateInsights(input: InsightInput): Insight[] {
       severity: 'warning',
       category: 'perkiraan',
       title: 'Ini perkiraan rendah',
-      body: withFooter(
-        'Angka ini memakai perkiraan imbal hasil yang rendah. Bandingkan juga dengan perkiraan sedang dan tinggi.',
-      ),
+      body: 'Angka ini memakai perkiraan imbal hasil yang rendah. Bandingkan juga dengan perkiraan sedang dan tinggi.',
     })
   } else if (scenario === 'optimistic') {
     insights.push({
@@ -346,9 +297,7 @@ export function generateInsights(input: InsightInput): Insight[] {
       severity: 'info',
       category: 'perkiraan',
       title: 'Ini perkiraan tinggi',
-      body: withFooter(
-        'Angka ini memakai perkiraan imbal hasil yang tinggi. Hasil nyata bisa lebih rendah.',
-      ),
+      body: 'Angka ini memakai perkiraan imbal hasil yang tinggi. Hasil nyata bisa lebih rendah.',
     })
   } else if (scenario === 'base') {
     insights.push({
@@ -356,9 +305,7 @@ export function generateInsights(input: InsightInput): Insight[] {
       severity: 'info',
       category: 'perkiraan',
       title: 'Ini perkiraan sedang',
-      body: withFooter(
-        'Coba juga perkiraan rendah dan tinggi untuk melihat rentang hasilnya.',
-      ),
+      body: 'Coba juga perkiraan rendah dan tinggi untuk melihat rentang hasilnya.',
     })
   }
 
@@ -368,9 +315,7 @@ export function generateInsights(input: InsightInput): Insight[] {
     severity: 'info',
     category: 'penyebaran dana',
     title: 'Jangan taruh semua di satu tempat',
-    body: withFooter(
-      `Simulasi ini hanya satu aset (${assetName}). Menyebar dana ke beberapa jenis investasi bisa mengurangi dampak bila satu sedang buruk, tetapi tidak menghilangkan risiko.`,
-    ),
+    body: `Simulasi ini hanya satu aset (${assetName}). Menyebar dana ke beberapa jenis investasi bisa mengurangi dampak bila satu sedang buruk, tetapi tidak menghilangkan risiko.`,
   })
 
   // 11. Dividen — hanya bila ada dividen dalam proyeksi.
@@ -380,11 +325,9 @@ export function generateInsights(input: InsightInput): Insight[] {
       severity: 'info',
       category: 'dividen',
       title: `Dividen tercatat ${formatIDR(last.dividends)}`,
-      body: withFooter(
-        params.reinvestDividends === false
+      body: params.reinvestDividends === false
           ? `Dividen ${formatIDR(last.dividends)} dibayarkan keluar, tidak diinvestasikan lagi.`
           : `Dividen ${formatIDR(last.dividends)} diinvestasikan lagi, jadi ikut membantu uangmu tumbuh.`,
-      ),
       metric: formatIDR(last.dividends),
     })
   }

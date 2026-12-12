@@ -28,6 +28,12 @@ describe('mortgagePayment', () => {
       'months must be a positive integer',
     )
   })
+
+  it('rejects negative principal (regression: -Rp100jt silently gave a negative payment)', () => {
+    expect(() => mortgagePayment(-100_000_000, 0.07, 240)).toThrow(
+      'principal must be >= 0',
+    )
+  })
 })
 
 describe('amortizationSchedule', () => {
@@ -79,6 +85,12 @@ describe('amortizationSchedule', () => {
   it('rejects non-integer months (regression: 12.5 months left Rp4.141.150 unpaid)', () => {
     expect(() => amortizationSchedule(100_000_000, 0.12, 12.5)).toThrow(
       'months must be a positive integer',
+    )
+  })
+
+  it('rejects negative principal', () => {
+    expect(() => amortizationSchedule(-100_000_000, 0.07, 240)).toThrow(
+      'principal must be >= 0',
     )
   })
 })

@@ -17,6 +17,7 @@ export type { GeminiStatus } from './gemini'
 export {
   DEFAULT_OLLAMA_ENDPOINT,
   getOllamaStatus,
+  isValidOllamaEndpoint,
   requestOllamaAnalysis,
 } from './ollama'
 export type {

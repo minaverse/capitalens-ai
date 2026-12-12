@@ -54,6 +54,8 @@ export function bondPrice(
   yieldRate: number,
   paymentsPerYear = 1,
 ): number {
+  if (faceValue < 0) throw new Error('faceValue must be >= 0')
+  if (couponRate < 0) throw new Error('couponRate must be >= 0')
   if (years <= 0 || paymentsPerYear < 1) {
     throw new Error('years > 0 and paymentsPerYear >= 1 required')
   }

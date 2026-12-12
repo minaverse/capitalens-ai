@@ -46,12 +46,63 @@ function isValidDate(value: string): boolean {
   return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === value
 }
 
-function toNumber(value: unknown): number | null {
-  if (value === null || value === undefined) return null
-  const s = String(value).trim().replace(/\s/g, '').replace(',', '.')
-  if (s === '') return null
-  const n = Number(s)
-  return Number.isFinite(n) ? n : null
+type CsvNumberResult =
+  | { ok: true; value: number }
+  | { ok: false; ambiguous: boolean }
+
+/**
+ * Parse angka dari sel CSV. Format yang diterima:
+ * - polos / desimal titik: `7200`, `6.25`
+ * - desimal koma: `6,25`, `1,5`
+ * - Indonesia lengkap (ribuan titik + desimal koma): `1.234.567,89`
+ * - ribuan koma gaya Inggris (2+ grup): `1,234,567`
+ * Koma tunggal diikuti tepat 3 digit (`1,234`) DITOLAK sebagai ambigu:
+ * bisa berarti 1.234 (desimal) atau 1234 (ribuan) — menebak salah satu
+ * berarti data rusak diam-diam, jadi pengguna diminta menulis ulang
+ * dengan jelas. Prinsip fail-closed yang sama dengan sisa parser ini.
+ */
+function parseCsvNumber(value: unknown): CsvNumberResult {
+  if (value === null || value === undefined) {
+    return { ok: false, ambiguous: false }
+  }
+  const s = String(value).trim().replace(/\s/g, '')
+  if (s === '') return { ok: false, ambiguous: false }
+  if (/^-?\d{1,3}(\.\d{3})+,\d+$/.test(s)) {
+    return { ok: true, value: Number(s.replace(/\./g, '').replace(',', '.')) }
+  }
+  if (/^-?\d{1,3}(,\d{3}){2,}$/.test(s)) {
+    return { ok: true, value: Number(s.replace(/,/g, '')) }
+  }
+  if (/^-?\d+,\d{3}$/.test(s)) {
+    return { ok: false, ambiguous: true }
+  }
+  const n = Number(s.replace(',', '.'))
+  return Number.isFinite(n)
+    ? { ok: true, value: n }
+    : { ok: false, ambiguous: false }
+}
+
+function ambiguousMessage(raw: unknown): string {
+  const shown = String(raw ?? '').trim()
+  return `angka '${shown}' ambigu — koma bisa berarti desimal atau pemisah ribuan. Tulis tanpa pemisah ribuan bila maksudnya ribuan, atau pakai titik untuk desimal.`
+}
+
+/**
+ * Nomor baris file (1-based) untuk baris berisi: header + data.
+ * Baris kosong dan komentar `#` dilewati Papa Parse, jadi nomor baris
+ * data ke-i bukan i+2 bila ada komentar/baris kosong. Bila jumlahnya
+ * tidak cocok dengan hasil parse (mis. field berkutip multi-baris),
+ * pemanggil jatuh kembali ke i+2.
+ */
+function contentLineNumbers(text: string): number[] {
+  const nums: number[] = []
+  const lines = text.split(/\r\n|\r|\n/)
+  for (let idx = 0; idx < lines.length; idx++) {
+    const t = lines[idx].trim()
+    if (t === '' || t.startsWith('#')) continue
+    nums.push(idx + 1)
+  }
+  return nums
 }
 
 function normalizeHeaders(
@@ -86,7 +137,9 @@ export function parseHistoricalCsv(text: string): HistoricalCsvResult {
   })
 
   for (const e of parsed.errors) {
-    errors.push(`Baris ${e.row ?? '?'}: ${e.message}`)
+    // e.row dari Papa tidak memetakan ke nomor baris file, jadi tidak
+    // ditampilkan — nomor yang salah lebih membingungkan daripada tidak ada.
+    errors.push(`File CSV tidak bisa dibaca dengan benar: ${e.message}`)
   }
 
   const headers = normalizeHeaders(parsed.meta.fields)
@@ -99,11 +152,13 @@ export function parseHistoricalCsv(text: string): HistoricalCsvResult {
 
   const dateKey = headers.get('date') as string
   const closeKey = headers.get('close') as string
+  const lineNos = contentLineNumbers(text)
+  const lineNosUsable = lineNos.length === parsed.data.length + 1
 
   let dataRowCount = 0
   for (let i = 0; i < parsed.data.length; i++) {
     const record = parsed.data[i]
-    const lineNo = i + 2 // baris 1 = header
+    const lineNo = lineNosUsable ? lineNos[i + 1] : i + 2
     dataRowCount++
     if (dataRowCount > MAX_CSV_ROWS) {
       errors.push(
@@ -123,13 +178,16 @@ export function parseHistoricalCsv(text: string): HistoricalCsvResult {
       )
       continue
     }
-    const close = toNumber(closeRaw)
-    if (close === null) {
+    const closeResult = parseCsvNumber(closeRaw)
+    if (!closeResult.ok) {
       errors.push(
-        `Baris ${lineNo}: harga penutupan '${String(closeRaw ?? '').trim()}' bukan angka.`,
+        closeResult.ambiguous
+          ? `Baris ${lineNo}: harga penutupan ${ambiguousMessage(closeRaw)}`
+          : `Baris ${lineNo}: harga penutupan '${String(closeRaw ?? '').trim()}' bukan angka.`,
       )
       continue
     }
+    const close = closeResult.value
     if (close < 0) {
       errors.push(`Baris ${lineNo}: harga penutupan tidak boleh negatif.`)
       continue
@@ -166,7 +224,7 @@ export function parseAssumptionsCsv(text: string): AssumptionsCsvResult {
   })
 
   for (const e of parsed.errors) {
-    errors.push(`Baris ${e.row ?? '?'}: ${e.message}`)
+    errors.push(`File CSV tidak bisa dibaca dengan benar: ${e.message}`)
   }
 
   const headers = normalizeHeaders(parsed.meta.fields)
@@ -181,11 +239,13 @@ export function parseAssumptionsCsv(text: string): AssumptionsCsvResult {
   const pessKey = headers.get('pessimistic')
   const optKey = headers.get('optimistic')
   const volKey = headers.get('volatility')
+  const lineNos = contentLineNumbers(text)
+  const lineNosUsable = lineNos.length === parsed.data.length + 1
 
   let dataRowCount = 0
   for (let i = 0; i < parsed.data.length; i++) {
     const record = parsed.data[i]
-    const lineNo = i + 2
+    const lineNo = lineNosUsable ? lineNos[i + 1] : i + 2
     dataRowCount++
     if (dataRowCount > MAX_CSV_ROWS) {
       errors.push(
@@ -198,13 +258,16 @@ export function parseAssumptionsCsv(text: string): AssumptionsCsvResult {
       errors.push(`Baris ${lineNo}: nama aset kosong.`)
       continue
     }
-    const base = toNumber(record[baseKey])
-    if (base === null) {
+    const baseResult = parseCsvNumber(record[baseKey])
+    if (!baseResult.ok) {
       errors.push(
-        `Baris ${lineNo} ('${name}'): return base '${String(record[baseKey] ?? '').trim()}' bukan angka.`,
+        baseResult.ambiguous
+          ? `Baris ${lineNo} ('${name}'): return base ${ambiguousMessage(record[baseKey])}`
+          : `Baris ${lineNo} ('${name}'): return base '${String(record[baseKey] ?? '').trim()}' bukan angka.`,
       )
       continue
     }
+    const base = baseResult.value
     if (base < -100 || base > 500) {
       errors.push(
         `Baris ${lineNo} ('${name}'): return base ${base}% di luar rentang yang wajar (-100 s.d. 500).`,
@@ -215,52 +278,59 @@ export function parseAssumptionsCsv(text: string): AssumptionsCsvResult {
     let optimistic = base + 5
     let volatility = 0
     let bad = false
-    if (pessKey !== undefined) {
-      const v = toNumber(record[pessKey])
-      if (v === null) {
+    // Kolom opsional: bila ada di header, isinya wajib angka valid.
+    const optionalColumns: {
+      key: string | undefined
+      label: string
+      min: number
+      max: number
+      apply: (v: number) => void
+    }[] = [
+      {
+        key: pessKey,
+        label: 'return pesimistis',
+        min: -100,
+        max: 500,
+        apply: (v) => {
+          pessimistic = v
+        },
+      },
+      {
+        key: optKey,
+        label: 'return optimistis',
+        min: -100,
+        max: 500,
+        apply: (v) => {
+          optimistic = v
+        },
+      },
+      {
+        key: volKey,
+        label: 'volatilitas',
+        min: 0,
+        max: 200,
+        apply: (v) => {
+          volatility = v
+        },
+      },
+    ]
+    for (const col of optionalColumns) {
+      if (col.key === undefined) continue
+      const result = parseCsvNumber(record[col.key])
+      if (!result.ok) {
         errors.push(
-          `Baris ${lineNo} ('${name}'): return pesimistis '${String(record[pessKey] ?? '').trim()}' bukan angka.`,
+          result.ambiguous
+            ? `Baris ${lineNo} ('${name}'): ${col.label} ${ambiguousMessage(record[col.key])}`
+            : `Baris ${lineNo} ('${name}'): ${col.label} '${String(record[col.key] ?? '').trim()}' bukan angka.`,
         )
         bad = true
-      } else if (v < -100 || v > 500) {
+      } else if (result.value < col.min || result.value > col.max) {
         errors.push(
-          `Baris ${lineNo} ('${name}'): return pesimistis ${v}% di luar rentang yang wajar (-100 s.d. 500).`,
+          `Baris ${lineNo} ('${name}'): ${col.label} ${result.value}% di luar rentang yang wajar (${col.min} s.d. ${col.max}).`,
         )
         bad = true
       } else {
-        pessimistic = v
-      }
-    }
-    if (optKey !== undefined) {
-      const v = toNumber(record[optKey])
-      if (v === null) {
-        errors.push(
-          `Baris ${lineNo} ('${name}'): return optimistis '${String(record[optKey] ?? '').trim()}' bukan angka.`,
-        )
-        bad = true
-      } else if (v < -100 || v > 500) {
-        errors.push(
-          `Baris ${lineNo} ('${name}'): return optimistis ${v}% di luar rentang yang wajar (-100 s.d. 500).`,
-        )
-        bad = true
-      } else {
-        optimistic = v
-      }
-    }
-    if (volKey !== undefined) {
-      const v = toNumber(record[volKey])
-      if (v === null) {
-        errors.push(
-          `Baris ${lineNo} ('${name}'): volatilitas '${String(record[volKey] ?? '').trim()}' bukan angka.`,
-        )
-        bad = true
-      } else if (v < 0 || v > 200) {
-        errors.push(
-          `Baris ${lineNo} ('${name}'): volatilitas ${v}% di luar rentang yang wajar (0 s.d. 200).`,
-        )
-        bad = true
-      } else {
-        volatility = v
+        col.apply(result.value)
       }
     }
     if (bad) continue

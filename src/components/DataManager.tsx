@@ -5,6 +5,7 @@ import {
   exportAllData,
   exportSimulationsCsv,
   importAllData,
+  MAX_BACKUP_BYTES,
 } from '../lib/storage/db'
 import { Button } from './ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from './ui/card'
@@ -55,6 +56,14 @@ export function DataManager({ compact = false }: { compact?: boolean }) {
   }
 
   async function handleImportFile(file: File) {
+    // Tolak file raksasa sebelum dibaca ke memori.
+    if (file.size > MAX_BACKUP_BYTES) {
+      setStatus(
+        `File cadangan terlalu besar (maksimal ${MAX_BACKUP_BYTES / (1024 * 1024)} MB).`,
+      )
+      if (fileRef.current) fileRef.current.value = ''
+      return
+    }
     setBusy(true)
     try {
       const text = await file.text()
@@ -140,7 +149,8 @@ export function DataManager({ compact = false }: { compact?: boolean }) {
         </div>
         {compact ? null : (
           <p className="text-xs text-muted-foreground">
-            Menghapus data tidak bisa dibatalkan. Unduh cadangan dulu bila datamu penting.
+            Memulihkan cadangan menimpa data yang id-nya sama. Menghapus data
+            tidak bisa dibatalkan — unduh cadangan dulu bila datamu penting.
           </p>
         )}
         {status ? (

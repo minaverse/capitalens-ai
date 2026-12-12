@@ -57,4 +57,13 @@ describe('bondPrice', () => {
   it('lower yield means a higher price', () => {
     expect(bondPrice(1_000_000, 0.08, 5, 0.06)).toBeGreaterThan(1_000_000)
   })
+
+  it('rejects negative face value and coupon rate', () => {
+    expect(() => bondPrice(-1_000_000, 0.08, 5, 0.1)).toThrow(
+      'faceValue must be >= 0',
+    )
+    expect(() => bondPrice(1_000_000, -0.08, 5, 0.1)).toThrow(
+      'couponRate must be >= 0',
+    )
+  })
 })

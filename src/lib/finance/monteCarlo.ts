@@ -141,6 +141,11 @@ export function monteCarlo(params: MonteCarloParams): MonteCarloResult {
  * (e.g. SSR, jsdom tests, older environments) or the worker errors.
  * The fallback result is identical to `monteCarlo(params)` — same seed,
  * same model — only slower for very large iteration counts.
+ *
+ * Kontrak error: fungsi ini hanya reject bila fallback main-thread
+ * sendiri throw, yaitu parameter tidak valid (lihat validasi
+ * `monteCarlo`). UI sudah meng-clamp parameternya, jadi jalur error
+ * di SimulatorPage adalah pengaman terakhir, bukan jalur normal.
  */
 export async function runMonteCarloInWorker(
   params: MonteCarloParams,

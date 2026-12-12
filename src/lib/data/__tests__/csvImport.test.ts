@@ -75,6 +75,47 @@ describe('parseHistoricalCsv', () => {
     expect(errors).toEqual([])
     expect(rows).toEqual([{ date: '2025-01-31', close: 7200 }])
   })
+
+  it('menolak angka ambigu "1,234" (desimal atau ribuan?)', () => {
+    const text = 'date,close\n2025-01-31,"7,234"'
+    const { rows, errors } = parseHistoricalCsv(text)
+    expect(rows).toEqual([])
+    expect(errors.join(' ')).toMatch(/ambigu/)
+  })
+
+  it('menerima format Indonesia dan desimal koma yang jelas', () => {
+    const text = [
+      'date,close',
+      '2025-01-31,"7.200,50"',
+      '2025-02-28,"7350,25"',
+      '2025-03-31,"1,234,567"',
+    ].join('\n')
+    const { rows, errors } = parseHistoricalCsv(text)
+    expect(errors).toEqual([])
+    expect(rows).toEqual([
+      { date: '2025-01-31', close: 7200.5 },
+      { date: '2025-02-28', close: 7350.25 },
+      { date: '2025-03-31', close: 1234567 },
+    ])
+  })
+
+  it('nomor baris error memperhitungkan komentar dan baris kosong', () => {
+    const text = [
+      '# komentar 1',
+      '# komentar 2',
+      '',
+      'date,close',
+      '2025-01-31,7200',
+      '',
+      '# komentar tengah',
+      '2025-02-28,bukan-angka',
+    ].join('\n')
+    const { rows, errors } = parseHistoricalCsv(text)
+    expect(rows).toEqual([{ date: '2025-01-31', close: 7200 }])
+    expect(errors).toEqual([
+      "Baris 8: harga penutupan 'bukan-angka' bukan angka.",
+    ])
+  })
 })
 
 describe('parseAssumptionsCsv', () => {
@@ -126,5 +167,15 @@ describe('parseAssumptionsCsv', () => {
     const bad = parseAssumptionsCsv('foo,bar\nx,1')
     expect(bad.rows).toEqual([])
     expect(bad.errors.join(' ')).toMatch(/name.*base|base.*name/)
+  })
+
+  it('menolak return ambigu "1,234" dan menerima desimal koma yang jelas', () => {
+    const ambiguous = parseAssumptionsCsv('name,base\nDeposito,"4,500"')
+    expect(ambiguous.rows).toEqual([])
+    expect(ambiguous.errors.join(' ')).toMatch(/ambigu/)
+
+    const clear = parseAssumptionsCsv('name,base\nDeposito,"4,50"')
+    expect(clear.errors).toEqual([])
+    expect(clear.rows[0].base).toBe(4.5)
   })
 })

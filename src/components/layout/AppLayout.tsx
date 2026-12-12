@@ -148,6 +148,31 @@ export function AppLayout() {
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const expanded = !collapsed
 
+  // Drawer mobile terbuka: kunci scroll halaman di belakangnya.
+  // Overflow saja yang diubah (tanpa position fixed), jadi posisi
+  // scroll halaman tidak lompat saat drawer ditutup.
+  useEffect(() => {
+    if (!sidebarOpen) return
+    const html = document.documentElement
+    const { body } = document
+    const prev = {
+      htmlOverflow: html.style.overflow,
+      bodyOverflow: body.style.overflow,
+      htmlOverscroll: html.style.overscrollBehavior,
+      bodyOverscroll: body.style.overscrollBehavior,
+    }
+    html.style.overflow = 'hidden'
+    body.style.overflow = 'hidden'
+    html.style.overscrollBehavior = 'none'
+    body.style.overscrollBehavior = 'none'
+    return () => {
+      html.style.overflow = prev.htmlOverflow
+      body.style.overflow = prev.bodyOverflow
+      html.style.overscrollBehavior = prev.htmlOverscroll
+      body.style.overscrollBehavior = prev.bodyOverscroll
+    }
+  }, [sidebarOpen])
+
   return (
     <div className="flex min-h-screen bg-background">
       {/* Sidebar — desktop: rail ikon, bisa di-expand */}
@@ -182,8 +207,9 @@ export function AppLayout() {
       {/* Sidebar — mobile drawer */}
       {sidebarOpen && (
         <div
-          className="fixed inset-0 z-50 md:hidden"
+          className="fixed inset-0 z-50 overscroll-none md:hidden"
           role="dialog"
+          aria-modal="true"
           aria-label="Menu navigasi"
         >
           <button
@@ -192,7 +218,7 @@ export function AppLayout() {
             className="absolute inset-0 bg-charcoal/50"
             onClick={() => setSidebarOpen(false)}
           />
-          <aside className="absolute left-3 top-3 flex max-h-[calc(100dvh-1.5rem)] w-72 flex-col overflow-hidden rounded-[2rem] border border-border/60 bg-card shadow-lift">
+          <aside className="absolute bottom-0 left-0 top-0 flex h-dvh w-[80vw] max-w-80 flex-col overflow-hidden border-r border-border/60 bg-card shadow-lift">
             <div className="relative">
               <Brand expanded />
               <button
@@ -204,7 +230,7 @@ export function AppLayout() {
                 <X className="h-4 w-4" aria-hidden />
               </button>
             </div>
-            <div className="scrollbar-hidden overflow-y-auto pb-3">
+            <div className="scrollbar-hidden min-h-0 flex-1 overflow-y-auto overscroll-contain pb-3">
               <NavList expanded onNavigate={() => setSidebarOpen(false)} />
             </div>
           </aside>
@@ -213,16 +239,22 @@ export function AppLayout() {
 
       {/* Main column */}
       <div className="flex min-w-0 flex-1 flex-col px-4 md:px-6">
-        <header className="sticky top-4 z-40 flex h-14 items-center gap-3">
+        {/* Mobile: top bar tersendiri berlatar (seperti SolSafe) agar judul
+            halaman tidak pernah tertimpa header. Desktop: header transparan
+            seperti sebelumnya. */}
+        <header className="sticky top-0 z-40 -mx-4 flex h-16 items-center gap-3 border-b border-border/60 bg-background/95 px-4 backdrop-blur md:top-4 md:mx-0 md:h-14 md:border-b-0 md:bg-transparent md:px-0 md:backdrop-blur-none">
           <button
             type="button"
             aria-label="Buka menu"
             onClick={() => setSidebarOpen(true)}
-            className="flex h-11 w-11 items-center justify-center rounded-full border border-border/60 bg-card shadow-soft md:hidden"
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-border/60 bg-card shadow-soft md:hidden"
           >
             <Menu className="h-5 w-5" aria-hidden />
           </button>
-          <p className="text-sm font-extrabold tracking-tight md:hidden">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-charcoal text-sun shadow-soft dark:bg-sun dark:text-charcoal md:hidden">
+            <TrendingUp className="h-5 w-5" aria-hidden />
+          </span>
+          <p className="truncate text-sm font-extrabold tracking-tight md:hidden">
             CAPITALENS AI
           </p>
           <div className="flex-1" />
